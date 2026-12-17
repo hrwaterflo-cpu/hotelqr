@@ -10,6 +10,7 @@ import {
   Settings,
   UtensilsCrossed,
 } from "lucide-react";
+import { FullscreenButton } from "./FullscreenButton";
 
 interface DashboardShellProps {
   restaurantName: string;
@@ -32,10 +33,10 @@ export function DashboardShell({
   const router = useRouter();
 
   const navItems = [
-    { href: "/dashboard", label: "Live Orders", icon: ChefHat },
-    { href: "/dashboard/menu", label: "Menu", icon: UtensilsCrossed },
-    { href: "/dashboard/tables", label: "Tables & QRs", icon: QrCode },
-    { href: "/dashboard/settings", label: "Settings & UPI", icon: Settings },
+    { href: "/dashboard", label: "Live Orders & KDS", icon: ChefHat },
+    { href: "/dashboard/menu", label: "Menu Studio", icon: UtensilsCrossed },
+    { href: "/dashboard/tables", label: "Tables & QR Cards", icon: QrCode },
+    { href: "/dashboard/settings", label: "UPI & Brand Settings", icon: Settings },
   ];
 
   async function handleLogout() {
@@ -44,84 +45,154 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-stone-50">
-      {/* Header */}
-      <header className="no-print sticky top-0 z-30 border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+    <div className="flex min-h-screen bg-stone-100/80">
+      {/* Desktop Dark Sidebar */}
+      <aside className="no-print hidden w-64 shrink-0 flex-col justify-between border-r border-zinc-800 bg-zinc-950 p-4 text-zinc-100 lg:flex">
+        <div>
+          <div className="flex items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-3">
             {logoDataUrl ? (
               <img
                 src={logoDataUrl}
                 alt={restaurantName}
-                className="h-10 w-10 rounded-xl border border-stone-200 object-cover"
+                className="h-10 w-10 shrink-0 rounded-xl border border-zinc-700 object-cover"
               />
             ) : (
               <div
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-base font-bold text-white shadow-xs"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-sm"
                 style={{ backgroundColor: accentColor || "#ea580c" }}
               >
                 {restaurantName.slice(0, 2).toUpperCase()}
               </div>
             )}
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-stone-900 sm:text-lg">
-                  {restaurantName}
-                </h1>
-                <span className="hidden rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 sm:inline">
-                  Live
-                </span>
-              </div>
-              <p className="text-xs text-stone-500">
-                User ID: <span className="font-mono">{username}</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-extrabold text-white">
+                {restaurantName}
+              </p>
+              <p className="truncate font-mono text-[11px] text-zinc-400">
+                @{username}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/r/${restaurantSlug}/table/T1`}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-orange-600" />
-              <span className="hidden sm:inline">Customer Menu Preview</span>
-              <span className="sm:hidden">Menu</span>
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Logout
-            </button>
-          </div>
+          <p className="mt-6 px-3 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+            Workspace
+          </p>
+          <nav className="mt-2 space-y-1">
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                    active
+                      ? "bg-orange-600 text-white shadow-md shadow-orange-600/20"
+                      : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-stone-100 px-4 sm:px-6">
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-semibold transition ${
-                  active
-                    ? "border-orange-600 text-orange-600"
-                    : "border-transparent text-stone-600 hover:text-stone-900"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </header>
+        <div className="space-y-2 border-t border-zinc-800 pt-4">
+          <Link
+            href={`/r/${restaurantSlug}/table/T1`}
+            target="_blank"
+            className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+          >
+            <span>Open Customer QR</span>
+            <ExternalLink className="h-3.5 w-3.5 text-orange-400" />
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-zinc-400 hover:bg-zinc-900 hover:text-red-400"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign Out
+          </button>
+        </div>
+      </aside>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">{children}</main>
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Bar */}
+        <header className="no-print sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-2.5 lg:hidden">
+              <div
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-xs font-extrabold text-white"
+                style={{ backgroundColor: accentColor || "#ea580c" }}
+              >
+                {restaurantName.slice(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <h1 className="text-sm font-extrabold text-stone-900">
+                  {restaurantName}
+                </h1>
+                <p className="font-mono text-[11px] text-stone-500">
+                  @{username}
+                </p>
+              </div>
+            </div>
+
+            <div className="hidden items-center gap-2 lg:flex">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
+              <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                RestroQR Partner Portal
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <FullscreenButton />
+              <Link
+                href={`/r/${restaurantSlug}/table/T1`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 lg:hidden"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-orange-600" />
+                QR Menu
+              </Link>
+              <button
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 lg:hidden"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Tabs */}
+          <nav className="flex gap-1 overflow-x-auto border-t border-stone-100 px-3 lg:hidden">
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-bold transition ${
+                    active
+                      ? "border-orange-600 text-orange-600"
+                      : "border-transparent text-stone-600"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </header>
+
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

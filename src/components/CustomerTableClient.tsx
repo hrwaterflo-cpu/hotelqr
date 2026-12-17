@@ -385,7 +385,8 @@ export function CustomerTableClient({
     : -1;
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg bg-stone-50 pb-28 shadow-xl">
+    <div className="min-h-screen bg-zinc-950 sm:py-6 sm:px-4">
+      <div className="mx-auto min-h-screen sm:min-h-[calc(100vh-3rem)] max-w-lg bg-stone-50 pb-28 shadow-2xl sm:rounded-3xl sm:border sm:border-zinc-800 sm:overflow-hidden">
       {/* Toast */}
       {toastMsg && (
         <div className="fixed left-1/2 top-4 z-50 w-[90%] max-w-sm -translate-x-1/2 rounded-xl bg-stone-900 px-4 py-3 text-center text-xs font-semibold text-white shadow-lg">
@@ -394,7 +395,11 @@ export function CustomerTableClient({
       )}
 
       {/* Restaurant Sticky Header */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
+        <div
+          className="h-1.5 w-full"
+          style={{ backgroundColor: accent }}
+        />
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             {restaurant.logoDataUrl ? (
@@ -1058,6 +1063,7 @@ export function CustomerTableClient({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

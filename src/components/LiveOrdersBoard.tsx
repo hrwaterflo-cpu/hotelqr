@@ -61,6 +61,10 @@ interface DashboardStats {
   openAlertsCount: number;
 }
 
+function getMinutesAgo(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+}
+
 export function LiveOrdersBoard() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
@@ -184,6 +188,11 @@ export function LiveOrdersBoard() {
     return true;
   });
 
+  const upiPercent =
+    stats.todayRevenue > 0
+      ? Math.round((stats.upiRevenue / stats.todayRevenue) * 100)
+      : 0;
+
   const statusBadgeClass = (status: string) => {
     switch (status) {
       case "PENDING":
@@ -201,12 +210,19 @@ export function LiveOrdersBoard() {
 
   return (
     <div className="space-y-6">
-      {/* Top Status & Controls */}
+      {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-stone-500">
-          <span className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-500" />
-          Auto-syncing every 2.5s{" "}
-          {lastUpdated && <span className="font-mono">({lastUpdated})</span>}
+        <div>
+          <h2 className="text-xl font-extrabold text-stone-900">
+            Live Counter &amp; Kitchen Command
+          </h2>
+          <div className="mt-0.5 flex items-center gap-2 text-xs text-stone-500">
+            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+            Real-time sync every 2.5s{" "}
+            {lastUpdated && (
+              <span className="font-mono text-stone-400">({lastUpdated})</span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -216,7 +232,7 @@ export function LiveOrdersBoard() {
               setSoundEnabled(next);
               if (next) playKitchenBell();
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
               soundEnabled
                 ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                 : "border-stone-200 bg-white text-stone-600"
@@ -227,26 +243,26 @@ export function LiveOrdersBoard() {
             ) : (
               <VolumeX className="h-3.5 w-3.5" />
             )}
-            Bell Sound {soundEnabled ? "ON" : "OFF"}
+            Bell {soundEnabled ? "ON" : "OFF"}
           </button>
           <button
             onClick={fetchLive}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
+            Sync
           </button>
         </div>
       </div>
 
       {/* Live Waiter / Cash / UPI Verification Alerts */}
       {alerts.length > 0 && (
-        <div className="rounded-2xl border-2 border-red-300 bg-red-50/90 p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-bold text-red-900">
+        <div className="rounded-2xl border-2 border-red-400 bg-gradient-to-r from-red-50 to-amber-50 p-4 shadow-md">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-red-900">
             <BellRing className="h-5 w-5 animate-bounce text-red-600" />
-            Urgent Table Alerts ({alerts.length})
+            Action Required: Table Alerts ({alerts.length})
           </div>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2.5 lg:grid-cols-2">
             {alerts.map((alert) => (
               <div
                 key={alert.id}
@@ -254,7 +270,7 @@ export function LiveOrdersBoard() {
               >
                 <div className="flex items-start gap-2.5">
                   <div
-                    className={`mt-0.5 rounded-lg p-2 ${
+                    className={`mt-0.5 rounded-xl p-2.5 ${
                       alert.type === "CASH_PAYMENT"
                         ? "bg-amber-100 text-amber-700"
                         : alert.type === "UPI_VERIFICATION"
@@ -295,7 +311,7 @@ export function LiveOrdersBoard() {
                               alert.type === "CASH_PAYMENT" ? "CASH" : "UPI",
                           })
                         }
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
                       >
                         {alert.type === "CASH_PAYMENT"
                           ? "Cash Collected"
@@ -304,7 +320,7 @@ export function LiveOrdersBoard() {
                     )}
                   <button
                     onClick={() => resolveAlert(alert.id)}
-                    className="rounded-lg border border-stone-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
+                    className="rounded-xl border border-stone-200 px-2.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
                   >
                     Dismiss
                   </button>
@@ -315,57 +331,69 @@ export function LiveOrdersBoard() {
         </div>
       )}
 
-      {/* Today's KPI Summary */}
+      {/* Business KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Today&apos;s Paid Revenue
-          </p>
-          <p className="mt-1.5 text-2xl font-bold text-stone-900">
-            {formatINR(stats.todayRevenue)}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            UPI: {formatINR(stats.upiRevenue)} · Cash:{" "}
-            {formatINR(stats.cashRevenue)}
-          </p>
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs sm:col-span-2">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                Today&apos;s Settled Revenue
+              </p>
+              <p className="mt-1 text-3xl font-extrabold text-stone-900">
+                {formatINR(stats.todayRevenue)}
+              </p>
+            </div>
+            <div className="text-right text-xs">
+              <p className="font-semibold text-emerald-700">
+                UPI: {formatINR(stats.upiRevenue)}
+              </p>
+              <p className="font-semibold text-amber-700">
+                Cash: {formatINR(stats.cashRevenue)}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${upiPercent}%` }}
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-stone-500">
+              {stats.todayRevenue > 0
+                ? `${upiPercent}% UPI · ${100 - upiPercent}% Cash`
+                : "No paid bills yet today"}
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Kitchen Queue
+        <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 shadow-2xs">
+          <p className="text-xs font-bold uppercase tracking-wider text-orange-700">
+            Active Kitchen Queue
           </p>
-          <p className="mt-1.5 text-2xl font-bold text-orange-600">
+          <p className="mt-1.5 text-3xl font-extrabold text-orange-600">
             {stats.pendingOrdersCount}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            Pending or preparing right now
+            {stats.todayOrdersCount} total orders today
           </p>
         </div>
 
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Today&apos;s Orders
+        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
+          <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Floor Shortcuts
           </p>
-          <p className="mt-1.5 text-2xl font-bold text-stone-900">
-            {stats.todayOrdersCount}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">Total dine-in orders today</p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Quick Setup
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             <Link
               href="/dashboard/tables"
-              className="rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-800 hover:bg-stone-200"
+              className="rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-800"
             >
-              Print Table QRs
+              Print QR Cards
             </Link>
             <Link
               href="/dashboard/settings"
-              className="rounded-lg bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700 hover:bg-orange-100"
+              className="rounded-xl bg-orange-100 px-3 py-1.5 text-xs font-bold text-orange-800 hover:bg-orange-200"
             >
               UPI / QR Setup
             </Link>
@@ -378,16 +406,16 @@ export function LiveOrdersBoard() {
         {(
           [
             { key: "ACTIVE", label: "Active & Unpaid" },
-            { key: "COMPLETED", label: "Completed & Paid" },
+            { key: "COMPLETED", label: "Settled & Served" },
             { key: "ALL", label: "All Recent" },
           ] as const
         ).map((tab) => (
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
               filter === tab.key
-                ? "bg-stone-900 text-white"
+                ? "bg-zinc-900 text-white shadow-xs"
                 : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-100"
             }`}
           >
@@ -402,214 +430,224 @@ export function LiveOrdersBoard() {
           Loading live orders...
         </div>
       ) : visibleOrders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center">
-          <p className="text-base font-semibold text-stone-700">
-            No orders in this view yet
+        <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center">
+          <p className="text-base font-bold text-stone-700">
+            No orders in this queue right now
           </p>
           <p className="mt-1 text-sm text-stone-500">
-            When a customer scans a table QR code and places an order, it will
-            appear here immediately with a bell alert.
+            Scan any table QR code and place an order — it appears here
+            immediately with a bell chime.
           </p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleOrders.map((order) => (
-            <div
-              key={order.id}
-              className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
-                order.paymentStatus === "CASH_REQUESTED"
-                  ? "border-amber-400 ring-2 ring-amber-400/20"
-                  : order.paymentStatus === "UPI_CLAIMED"
-                  ? "border-emerald-400 ring-2 ring-emerald-400/20"
-                  : "border-stone-200"
-              }`}
-            >
-              <div>
-                {/* Card Header */}
-                <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-stone-900 px-2.5 py-1 text-xs font-bold text-white">
-                        {order.table.name}
+          {visibleOrders.map((order) => {
+            const minsAgo = getMinutesAgo(order.createdAt);
+            return (
+              <div
+                key={order.id}
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs ${
+                  order.paymentStatus === "CASH_REQUESTED"
+                    ? "border-amber-400 ring-2 ring-amber-400/25"
+                    : order.paymentStatus === "UPI_CLAIMED"
+                    ? "border-emerald-400 ring-2 ring-emerald-400/25"
+                    : "border-stone-200"
+                }`}
+              >
+                <div>
+                  {/* Card Header */}
+                  <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-extrabold text-white">
+                          {order.table.name}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-stone-500">
+                          {order.orderNumber}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-2 text-xs text-stone-500">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span
+                          className={
+                            minsAgo >= 15 && order.status !== "SERVED"
+                              ? "font-bold text-red-600"
+                              : ""
+                          }
+                        >
+                          {minsAgo === 0 ? "Just now" : `${minsAgo}m ago`}
+                        </span>
+                        {order.customerName && (
+                          <span>· {order.customerName}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeClass(
+                          order.status
+                        )}`}
+                      >
+                        {order.status}
                       </span>
-                      <span className="font-mono text-xs font-semibold text-stone-500">
-                        {order.orderNumber}
+                      <button
+                        onClick={() => printReceipt(order)}
+                        className="rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-900"
+                        title="Print Thermal Bill"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Items */}
+                  <ul className="mt-3 space-y-2 text-sm">
+                    {order.items.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-block h-2.5 w-2.5 rounded-full ${
+                              item.dietType === "NON_VEG"
+                                ? "bg-red-600"
+                                : item.dietType === "EGG"
+                                ? "bg-amber-500"
+                                : "bg-emerald-600"
+                            }`}
+                          />
+                          <span className="font-semibold text-stone-800">
+                            {item.quantity}x {item.name}
+                          </span>
+                        </div>
+                        <span className="font-mono text-xs text-stone-600">
+                          {formatINR(item.price * item.quantity)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {order.notes && (
+                    <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                      Chef Note: {order.notes}
+                    </div>
+                  )}
+
+                  {/* Totals + Payment Status */}
+                  <div className="mt-4 rounded-xl bg-stone-50 p-3">
+                    <div className="flex items-center justify-between text-xs text-stone-500">
+                      <span>
+                        Sub {formatINR(order.subtotal)} + GST{" "}
+                        {formatINR(order.gstAmount)}
+                      </span>
+                      <span className="text-base font-extrabold text-stone-900">
+                        {formatINR(order.totalAmount)}
                       </span>
                     </div>
-                    <div className="mt-1.5 flex items-center gap-2 text-xs text-stone-500">
-                      <Clock className="h-3.5 w-3.5" />
-                      {new Date(order.createdAt).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                      {order.customerName && (
-                        <span>· Guest: {order.customerName}</span>
+
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-2">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                          order.paymentStatus === "PAID"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : order.paymentStatus === "CASH_REQUESTED"
+                            ? "bg-amber-100 text-amber-900"
+                            : order.paymentStatus === "UPI_CLAIMED"
+                            ? "bg-blue-100 text-blue-900"
+                            : "bg-stone-200 text-stone-700"
+                        }`}
+                      >
+                        <IndianRupee className="h-3 w-3" />
+                        {order.paymentStatus === "PAID"
+                          ? `PAID (${order.paymentMethod})`
+                          : order.paymentStatus === "CASH_REQUESTED"
+                          ? "CASH REQUESTED"
+                          : order.paymentStatus === "UPI_CLAIMED"
+                          ? `UPI CLAIMED${order.upiRef ? ` (${order.upiRef})` : ""}`
+                          : "UNPAID"}
+                      </span>
+
+                      {order.paymentStatus !== "PAID" && (
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() =>
+                              updateOrder(order.id, {
+                                paymentStatus: "PAID",
+                                paymentMethod: "CASH",
+                              })
+                            }
+                            className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-zinc-800"
+                          >
+                            Paid Cash
+                          </button>
+                          <button
+                            onClick={() =>
+                              updateOrder(order.id, {
+                                paymentStatus: "PAID",
+                                paymentMethod: "UPI",
+                              })
+                            }
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            Paid UPI
+                          </button>
+                        </div>
                       )}
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeClass(
-                        order.status
-                      )}`}
-                    >
-                      {order.status}
-                    </span>
-                    <button
-                      onClick={() => printReceipt(order)}
-                      className="rounded-lg border border-stone-200 p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-800"
-                      title="Print Bill"
-                    >
-                      <Printer className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
                 </div>
 
-                {/* Items */}
-                <ul className="mt-3 space-y-2 text-sm">
-                  {order.items.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-block h-2.5 w-2.5 rounded-full ${
-                            item.dietType === "NON_VEG"
-                              ? "bg-red-600"
-                              : item.dietType === "EGG"
-                              ? "bg-amber-500"
-                              : "bg-emerald-600"
-                          }`}
-                        />
-                        <span className="font-medium text-stone-800">
-                          {item.quantity}x {item.name}
-                        </span>
-                      </div>
-                      <span className="font-mono text-xs text-stone-600">
-                        {formatINR(item.price * item.quantity)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                {order.notes && (
-                  <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-                    Note: {order.notes}
-                  </div>
-                )}
-
-                {/* Totals + Payment Status */}
-                <div className="mt-4 rounded-xl bg-stone-50 p-3">
-                  <div className="flex items-center justify-between text-xs text-stone-500">
-                    <span>
-                      Subtotal {formatINR(order.subtotal)} + GST{" "}
-                      {formatINR(order.gstAmount)}
-                    </span>
-                    <span className="text-base font-bold text-stone-900">
-                      {formatINR(order.totalAmount)}
-                    </span>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-2">
-                    <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                        order.paymentStatus === "PAID"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : order.paymentStatus === "CASH_REQUESTED"
-                          ? "bg-amber-100 text-amber-900"
-                          : order.paymentStatus === "UPI_CLAIMED"
-                          ? "bg-blue-100 text-blue-900"
-                          : "bg-stone-200 text-stone-700"
-                      }`}
-                    >
-                      <IndianRupee className="h-3 w-3" />
-                      {order.paymentStatus === "PAID"
-                        ? `PAID (${order.paymentMethod})`
-                        : order.paymentStatus === "CASH_REQUESTED"
-                        ? "CASH REQUESTED — SEND WAITER"
-                        : order.paymentStatus === "UPI_CLAIMED"
-                        ? `UPI CLAIMED${order.upiRef ? ` (${order.upiRef})` : ""}`
-                        : "UNPAID"}
-                    </span>
-
-                    {order.paymentStatus !== "PAID" && (
-                      <div className="flex gap-1.5">
-                        <button
-                          onClick={() =>
-                            updateOrder(order.id, {
-                              paymentStatus: "PAID",
-                              paymentMethod: "CASH",
-                            })
-                          }
-                          className="rounded-lg bg-stone-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-stone-800"
-                        >
-                          Paid Cash
-                        </button>
-                        <button
-                          onClick={() =>
-                            updateOrder(order.id, {
-                              paymentStatus: "PAID",
-                              paymentMethod: "UPI",
-                            })
-                          }
-                          className="rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
-                        >
-                          Paid UPI
-                        </button>
-                      </div>
+                {/* Kitchen Stage Actions */}
+                {order.status !== "CANCELLED" && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {order.status === "PENDING" && (
+                      <button
+                        onClick={() =>
+                          updateOrder(order.id, { status: "PREPARING" })
+                        }
+                        className="flex-1 rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700"
+                      >
+                        Accept &amp; Cook
+                      </button>
+                    )}
+                    {order.status === "PREPARING" && (
+                      <button
+                        onClick={() =>
+                          updateOrder(order.id, { status: "READY" })
+                        }
+                        className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                      >
+                        Mark Ready
+                      </button>
+                    )}
+                    {order.status === "READY" && (
+                      <button
+                        onClick={() =>
+                          updateOrder(order.id, { status: "SERVED" })
+                        }
+                        className="flex-1 rounded-xl bg-zinc-900 py-2.5 text-xs font-bold text-white hover:bg-zinc-800"
+                      >
+                        <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
+                        Mark Served
+                      </button>
+                    )}
+                    {order.status === "PENDING" && (
+                      <button
+                        onClick={() =>
+                          updateOrder(order.id, { status: "CANCELLED" })
+                        }
+                        className="rounded-xl border border-red-200 px-3 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50"
+                      >
+                        Cancel
+                      </button>
                     )}
                   </div>
-                </div>
+                )}
               </div>
-
-              {/* Kitchen Stage Actions */}
-              {order.status !== "CANCELLED" && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {order.status === "PENDING" && (
-                    <button
-                      onClick={() =>
-                        updateOrder(order.id, { status: "PREPARING" })
-                      }
-                      className="flex-1 rounded-xl bg-blue-600 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                    >
-                      Accept &amp; Prepare
-                    </button>
-                  )}
-                  {order.status === "PREPARING" && (
-                    <button
-                      onClick={() => updateOrder(order.id, { status: "READY" })}
-                      className="flex-1 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
-                    >
-                      Mark Ready
-                    </button>
-                  )}
-                  {order.status === "READY" && (
-                    <button
-                      onClick={() =>
-                        updateOrder(order.id, { status: "SERVED" })
-                      }
-                      className="flex-1 rounded-xl bg-stone-900 py-2 text-xs font-semibold text-white hover:bg-stone-800"
-                    >
-                      <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
-                      Mark Served
-                    </button>
-                  )}
-                  {order.status === "PENDING" && (
-                    <button
-                      onClick={() =>
-                        updateOrder(order.id, { status: "CANCELLED" })
-                      }
-                      className="rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

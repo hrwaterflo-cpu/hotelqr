@@ -1,17 +1,20 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   BellRing,
   Building2,
-  CheckCircle2,
+  Check,
   ChefHat,
-  IndianRupee,
   Lock,
   QrCode,
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import { ensureSeeded } from "@/lib/seed";
+import { HeroInteractivePreview } from "@/components/HeroInteractivePreview";
+import { RoiCalculator } from "@/components/RoiCalculator";
 
 export const dynamic = "force-dynamic";
 
@@ -19,236 +22,402 @@ export default async function HomePage() {
   await ensureSeeded();
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-white shadow-sm">
+    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-lg shadow-orange-600/25">
               <QrCode className="h-5 w-5" />
             </div>
             <div>
-              <span className="text-lg font-bold tracking-tight text-stone-900">
-                RestroQR
-              </span>
-              <span className="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-700">
-                SaaS
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-extrabold tracking-tight text-white">
+                  RestroQR
+                </span>
+                <span className="rounded-md border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-400">
+                  Enterprise SaaS
+                </span>
+              </div>
+              <p className="hidden text-[11px] text-zinc-400 sm:block">
+                Multi-Hotel QR Ordering &amp; Direct Settlement Platform
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-400 md:flex">
+            <a href="#workflow" className="hover:text-white">
+              How It Works
+            </a>
+            <a href="#roi" className="hover:text-white">
+              ROI Calculator
+            </a>
+            <a href="#pricing" className="hover:text-white">
+              SaaS Pricing
+            </a>
+            <a href="#demo" className="hover:text-white">
+              Live Sandbox
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2.5">
             <Link
               href="/r/spice-garden/table/T1"
-              className="hidden rounded-lg border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 transition hover:bg-stone-100 sm:inline-flex"
+              className="hidden rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 sm:inline-flex"
             >
-              Customer QR Demo
+              Try Customer QR
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-stone-800"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-orange-600/20 transition hover:brightness-110 sm:text-sm"
             >
-              <Lock className="h-4 w-4" />
+              <Lock className="h-3.5 w-3.5" />
               Partner / Admin Login
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-4 pb-14 pt-12 sm:px-6 sm:pt-16">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1 text-xs font-semibold text-orange-700">
-              <Sparkles className="h-3.5 w-3.5" />
-              Multi-Hotel QR Ordering &amp; Direct UPI/Cash SaaS
-            </div>
-            <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-stone-900 sm:text-5xl">
-              One Platform.
-              <span className="block text-orange-600">
-                Every Restaurant&apos;s Own Live Dashboard.
-              </span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
-              Issue a unique <strong>User ID &amp; Password</strong> to each
-              restaurant after subscription payment. Owners log in to customize
-              their menu, upload their own UPI ID or QR photo, print table QR
-              codes, and receive instant live table orders &amp; cash alerts.
-            </p>
+      {/* Hero Section */}
+      <section className="relative overflow-hidden border-b border-zinc-800/80">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-orange-600/15 blur-3xl" />
 
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-orange-600/20 transition hover:bg-orange-700"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                Open Admin / Hotel Dashboard
-              </Link>
-              <Link
-                href="/r/spice-garden/table/T1"
-                className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
-              >
-                <Smartphone className="h-4 w-4 text-orange-600" />
-                Scan Demo: Spice Garden (Table 1)
-              </Link>
-              <Link
-                href="/r/royal-tadka/table/T1"
-                className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-5 py-3 text-sm font-semibold text-stone-800 transition hover:bg-stone-100"
-              >
-                <Building2 className="h-4 w-4 text-teal-700" />
-                Demo Hotel 2: Royal Tadka
-              </Link>
-            </div>
-          </div>
+        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:pt-16">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Built to Sell to 100+ Hotels &amp; Restaurants
+              </div>
 
-          {/* Demo Credentials Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-stone-500">
-                  Live Test Credentials
-                </h2>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                  Ready to Test
+              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:leading-[1.1]">
+                Your Own Hotel QR SaaS.
+                <span className="mt-1 block bg-gradient-to-r from-orange-400 via-amber-300 to-orange-500 bg-clip-text text-transparent">
+                  Zero Commission. Direct UPI &amp; Cash.
                 </span>
+              </h1>
+
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400">
+                Charge hotels a monthly or yearly subscription, issue them a{" "}
+                <strong className="text-zinc-200">
+                  dedicated User ID &amp; Password
+                </strong>
+                , and give every client their own isolated restaurant dashboard,
+                print-ready table QRs, direct UPI ID / QR Photo checkout, and
+                instant Cash Waiter alerts.
+              </p>
+
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg transition hover:bg-zinc-200"
+                >
+                  Open SaaS Console
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/r/spice-garden/table/T1"
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-800"
+                >
+                  <Smartphone className="h-4 w-4 text-orange-400" />
+                  Live Customer QR Demo
+                </Link>
               </div>
 
-              <div className="mt-4 space-y-3 text-sm">
-                <div className="rounded-xl border border-stone-200 bg-stone-50 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900">
-                      1. Super Admin (Platform Owner)
-                    </span>
-                    <span className="rounded bg-stone-900 px-2 py-0.5 text-[11px] font-medium text-white">
-                      /admin
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-stone-500">
-                    Create new restaurants, assign User ID/Password &amp; manage plans.
-                  </p>
-                  <div className="mt-2 font-mono text-xs text-stone-700">
-                    ID: <strong>superadmin</strong> &nbsp;|&nbsp; Pass:{" "}
-                    <strong>admin123</strong>
-                  </div>
+              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-zinc-800/90 pt-6 text-xs">
+                <div>
+                  <p className="text-lg font-extrabold text-white">100%</p>
+                  <p className="text-zinc-400">Per-Hotel Isolation</p>
                 </div>
-
-                <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900">
-                      2. Hotel 1: Spice Garden Bistro
-                    </span>
-                    <span className="rounded bg-orange-600 px-2 py-0.5 text-[11px] font-medium text-white">
-                      /dashboard
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-stone-600">
-                    Sees only Spice Garden&apos;s orders, menu, UPI &amp; table QRs.
-                  </p>
-                  <div className="mt-2 font-mono text-xs text-stone-800">
-                    ID: <strong>spicegarden</strong> &nbsp;|&nbsp; Pass:{" "}
-                    <strong>hotel123</strong>
-                  </div>
+                <div>
+                  <p className="text-lg font-extrabold text-emerald-400">0%</p>
+                  <p className="text-zinc-400">Gateway Fee on UPI</p>
                 </div>
-
-                <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-stone-900">
-                      3. Hotel 2: Royal Tadka House
-                    </span>
-                    <span className="rounded bg-teal-700 px-2 py-0.5 text-[11px] font-medium text-white">
-                      /dashboard
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-stone-600">
-                    Completely isolated 2nd hotel account on the same software.
-                  </p>
-                  <div className="mt-2 font-mono text-xs text-stone-800">
-                    ID: <strong>royaltadka</strong> &nbsp;|&nbsp; Pass:{" "}
-                    <strong>hotel123</strong>
-                  </div>
+                <div>
+                  <p className="text-lg font-extrabold text-orange-400">2.5s</p>
+                  <p className="text-zinc-400">Live Kitchen Sync</p>
                 </div>
               </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <HeroInteractivePreview />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Feature Pillars */}
-      <section className="border-t border-stone-200 bg-white py-14">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <h2 className="text-center text-2xl font-bold text-stone-900">
-            Built for Indian Restaurants &amp; Multi-Tenant SaaS Owners
+      {/* 3-Step Business Model */}
+      <section id="workflow" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <div className="text-center">
+          <span className="text-xs font-bold uppercase tracking-widest text-orange-400">
+            SaaS Operating Model
+          </span>
+          <h2 className="mt-2 text-3xl font-extrabold text-white">
+            How Your Software Business Works
           </h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 font-bold text-stone-900">
-                Admin-Controlled Accounts
-              </h3>
-              <p className="mt-1.5 text-sm text-stone-600">
-                No free public signup. Collect payment, create a hotel&apos;s User
-                ID &amp; password, and pause/activate anytime.
-              </p>
-            </div>
+        </div>
 
-            <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                <IndianRupee className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 font-bold text-stone-900">
-                Zero-Fee Direct UPI + QR
-              </h3>
-              <p className="mt-1.5 text-sm text-stone-600">
-                Hotels can enter their UPI ID (auto bill-amount QR) OR upload
-                their own GPay/PhonePe QR photo. Money goes straight to them!
-              </p>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
+              <ShieldCheck className="h-5 w-5" />
             </div>
-
-            <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                <BellRing className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 font-bold text-stone-900">
-                Instant Cash &amp; Waiter Alerts
-              </h3>
-              <p className="mt-1.5 text-sm text-stone-600">
-                When a customer taps &ldquo;Pay with Cash&rdquo; or &ldquo;Call
-                Waiter&rdquo;, the dashboard rings with the exact Table number.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-                <ChefHat className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 font-bold text-stone-900">
-                Print-Ready Table QRs
-              </h3>
-              <p className="mt-1.5 text-sm text-stone-600">
-                Generate all table QR cards in 1 click, toggle dishes out of
-                stock instantly, and track live kitchen status.
-              </p>
-            </div>
+            <p className="mt-4 font-mono text-xs font-bold text-orange-400">
+              STEP 01 — YOU ONBOARD HOTEL
+            </p>
+            <h3 className="mt-1 text-lg font-bold text-white">
+              Collect Subscription &amp; Issue ID
+            </h3>
+            <p className="mt-2 text-sm text-zinc-400">
+              Hotel pays you directly. From your Super Admin panel, create their
+              account in 10 seconds and share their User ID &amp; Password on
+              WhatsApp.
+            </p>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-stone-500">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Strict
-              Per-Hotel Data Isolation
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Zero App
-              Download for Diners
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Live Kitchen
-              Bell Alerts
-            </span>
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+              <QrCode className="h-5 w-5" />
+            </div>
+            <p className="mt-4 font-mono text-xs font-bold text-emerald-400">
+              STEP 02 — HOTEL CUSTOMIZES
+            </p>
+            <h3 className="mt-1 text-lg font-bold text-white">
+              Menu, UPI ID / QR Photo &amp; Tables
+            </h3>
+            <p className="mt-2 text-sm text-zinc-400">
+              Owner logs in, sets their menu &amp; GST, enters their UPI ID or
+              uploads their GPay/PhonePe QR image, and prints QR cards for every
+              table.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
+              <BellRing className="h-5 w-5" />
+            </div>
+            <p className="mt-4 font-mono text-xs font-bold text-amber-400">
+              STEP 03 — LIVE TABLE ORDERS
+            </p>
+            <h3 className="mt-1 text-lg font-bold text-white">
+              Scan, Order, UPI or Cash Waiter
+            </h3>
+            <p className="mt-2 text-sm text-zinc-400">
+              Guests scan table QR, order without downloading any app, pay
+              directly via UPI or tap &ldquo;Cash&rdquo; to summon a waiter with
+              a bell alert on the dashboard.
+            </p>
           </div>
         </div>
       </section>
+
+      {/* ROI Calculator */}
+      <section id="roi" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+        <RoiCalculator />
+      </section>
+
+      {/* Business Pricing Plans (For pitching to Hotel Owners) */}
+      <section
+        id="pricing"
+        className="border-t border-zinc-800/80 bg-zinc-900/40 py-16"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="text-center">
+            <span className="text-xs font-bold uppercase tracking-widest text-orange-400">
+              Ready-to-Sell B2B Plans
+            </span>
+            <h2 className="mt-2 text-3xl font-extrabold text-white">
+              Suggested Plans You Can Sell to Hotels
+            </h2>
+            <p className="mt-2 text-sm text-zinc-400">
+              Zero per-order cut — keep 100% of your SaaS subscription revenue.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {[
+              {
+                name: "STARTER",
+                price: "₹999",
+                period: "/ month",
+                desc: "Ideal for cafes, dhabas & fast-food joints",
+                features: [
+                  "Up to 15 Tables with Print QR Cards",
+                  "Custom Menu + Out-of-Stock Toggle",
+                  "Direct UPI ID + Own QR Upload",
+                  "Cash Payment Waiter Alerts",
+                ],
+                highlight: false,
+              },
+              {
+                name: "PRO",
+                price: "₹1,999",
+                period: "/ month",
+                desc: "Best for full-service restaurants & family dining",
+                features: [
+                  "Unlimited Tables & VIP Zones",
+                  "Live Kitchen Bell & Order Pipeline",
+                  "Thermal Bill Print & GST Breakdown",
+                  "Custom Branding, Logo & Accent Color",
+                ],
+                highlight: true,
+              },
+              {
+                name: "ENTERPRISE",
+                price: "₹4,999",
+                period: "/ month",
+                desc: "For multi-branch hotel chains & food courts",
+                features: [
+                  "Multiple Branch Dashboards",
+                  "Priority Onboarding & Setup",
+                  "Dedicated Account Support",
+                  "Custom Domain & White-label Option",
+                ],
+                highlight: false,
+              },
+            ].map((plan) => (
+              <div
+                key={plan.name}
+                className={`flex flex-col justify-between rounded-3xl border p-7 ${
+                  plan.highlight
+                    ? "border-orange-500/60 bg-gradient-to-b from-orange-500/10 to-zinc-900 shadow-xl shadow-orange-600/10"
+                    : "border-zinc-800 bg-zinc-900/70"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold tracking-wider text-orange-400">
+                      {plan.name}
+                    </span>
+                    {plan.highlight && (
+                      <span className="rounded-full bg-orange-500 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        MOST POPULAR
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-baseline gap-1">
+                    <span className="text-4xl font-extrabold text-white">
+                      {plan.price}
+                    </span>
+                    <span className="text-sm text-zinc-400">{plan.period}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-zinc-400">{plan.desc}</p>
+
+                  <ul className="mt-6 space-y-3 text-sm text-zinc-200">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-center gap-2.5">
+                        <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <Link
+                  href="/login"
+                  className={`mt-8 block rounded-xl py-2.5 text-center text-sm font-bold transition ${
+                    plan.highlight
+                      ? "bg-orange-500 text-white hover:bg-orange-600"
+                      : "border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700"
+                  }`}
+                >
+                  Create Account in Admin
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Live Sandbox Credentials */}
+      <section id="demo" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+        <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-5">
+            <div>
+              <h2 className="text-2xl font-extrabold text-white">
+                Test Multi-Tenant Isolation Live
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Log in as Super Admin or either of the 2 demo restaurants to
+                verify complete data separation.
+              </p>
+            </div>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600"
+            >
+              <Zap className="h-4 w-4" />
+              Open Login Page
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-4">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+              <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
+                SUPER ADMIN
+              </span>
+              <h3 className="mt-2 font-bold text-white">Platform Owner</h3>
+              <p className="mt-1 font-mono text-xs text-zinc-400">
+                ID: <strong className="text-white">superadmin</strong>
+                <br />
+                Pass: <strong className="text-white">admin123</strong>
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-orange-500/30 bg-zinc-950 p-4">
+              <span className="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-orange-300">
+                HOTEL 1 DASHBOARD
+              </span>
+              <h3 className="mt-2 font-bold text-white">Spice Garden</h3>
+              <p className="mt-1 font-mono text-xs text-zinc-400">
+                ID: <strong className="text-white">spicegarden</strong>
+                <br />
+                Pass: <strong className="text-white">hotel123</strong>
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-teal-500/30 bg-zinc-950 p-4">
+              <span className="rounded bg-teal-500/20 px-2 py-0.5 text-[10px] font-bold text-teal-300">
+                HOTEL 2 DASHBOARD
+              </span>
+              <h3 className="mt-2 font-bold text-white">Royal Tadka</h3>
+              <p className="mt-1 font-mono text-xs text-zinc-400">
+                ID: <strong className="text-white">royaltadka</strong>
+                <br />
+                Pass: <strong className="text-white">hotel123</strong>
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950 p-4">
+              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                CUSTOMER QR LINKS
+              </span>
+              <div className="mt-2 space-y-2 text-xs font-semibold">
+                <Link
+                  href="/r/spice-garden/table/T1"
+                  className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-orange-300 hover:bg-zinc-800"
+                >
+                  <span>Spice Garden T1</span>
+                  <Building2 className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href="/r/royal-tadka/table/T1"
+                  className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-teal-300 hover:bg-zinc-800"
+                >
+                  <span>Royal Tadka T1</span>
+                  <ChefHat className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-zinc-800/80 py-8 text-center text-xs text-zinc-500">
+        RestroQR Multi-Tenant Hospitality SaaS · Direct UPI &amp; Cash Waiter
+        Settlement
+      </footer>
     </div>
   );
 }
