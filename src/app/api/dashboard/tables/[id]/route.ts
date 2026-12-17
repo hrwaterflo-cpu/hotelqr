@@ -21,15 +21,25 @@ export async function PATCH(
     return NextResponse.json({ error: "Table not found" }, { status: 404 });
   }
 
-  const table = await prisma.restaurantTable.update({
-    where: { id },
+  await prisma.restaurantTable.updateMany({
+    where: { id, restaurantId },
     data: {
-      name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : existing.name,
-      seats: typeof body.seats === "number" ? Math.max(1, body.seats) : existing.seats,
-      isActive: typeof body.isActive === "boolean" ? body.isActive : existing.isActive,
+      name:
+        typeof body.name === "string" && body.name.trim()
+          ? body.name.trim().slice(0, 60)
+          : existing.name,
+      seats:
+        typeof body.seats === "number"
+          ? Math.min(30, Math.max(1, body.seats))
+          : existing.seats,
+      isActive:
+        typeof body.isActive === "boolean" ? body.isActive : existing.isActive,
     },
   });
 
+  const table = await prisma.restaurantTable.findFirst({
+    where: { id, restaurantId },
+  });
   return NextResponse.json({ table });
 }
 

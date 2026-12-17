@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRestaurantSession } from "@/lib/auth";
+import { isValidImageDataUrl } from "@/lib/validation";
 
 export async function PATCH(
   request: Request,
@@ -21,12 +22,21 @@ export async function PATCH(
     if (!existingCat) {
       return NextResponse.json({ error: "Category not found" }, { status: 404 });
     }
-    const category = await prisma.category.update({
-      where: { id },
+    await prisma.category.updateMany({
+      where: { id, restaurantId },
       data: {
-        name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : existingCat.name,
-        isActive: typeof body.isActive === "boolean" ? body.isActive : existingCat.isActive,
+        name:
+          typeof body.name === "string" && body.name.trim()
+            ? body.name.trim().slice(0, 100)
+            : existingCat.name,
+        isActive:
+          typeof body.isActive === "boolean"
+            ? body.isActive
+            : existingCat.isActive,
       },
+    });
+    const category = await prisma.category.findFirst({
+      where: { id, restaurantId },
     });
     return NextResponse.json({ category });
   }
@@ -39,15 +49,31 @@ export async function PATCH(
   }
 
   const data: Record<string, unknown> = {};
-  if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
-  if (typeof body.description === "string") data.description = body.description.trim();
+  if (typeof body.name === "string" && body.name.trim()) {
+    data.name = body.name.trim().slice(0, 120);
+  }
+  if (typeof body.description === "string") {
+    data.description = body.description.trim().slice(0, 300);
+  }
   if (typeof body.price === "number" && body.price >= 0) data.price = body.price;
   if (typeof body.isAvailable === "boolean") data.isAvailable = body.isAvailable;
-  if (typeof body.isBestseller === "boolean") data.isBestseller = body.isBestseller;
-  if (["VEG", "NON_VEG", "EGG"].includes(body.dietType)) data.dietType = body.dietType;
-  if (typeof body.imageDataUrl === "string" || body.imageDataUrl === null) {
-    data.imageDataUrl = body.imageDataUrl || null;
+  if (typeof body.isBestseller === "boolean")
+    data.isBestseller = body.isBestseller;
+  if (["VEG", "NON_VEG", "EGG"].includes(body.dietType)) {
+    data.dietType = body.dietType;
   }
+  if (typeof body.imageDataUrl === "string" && body.imageDataUrl.trim()) {
+    if (!isValidImageDataUrl(body.imageDataUrl)) {
+      return NextResponse.json(
+        { error: "Image must be PNG, JPEG or WebP and under 1.5 MB." },
+        { status: 400 }
+      );
+    }
+    data.imageDataUrl = body.imageDataUrl;
+  } else if (body.imageDataUrl === null || body.imageDataUrl === "") {
+    data.imageDataUrl = null;
+  }
+
   if (typeof body.categoryId === "string" && body.categoryId) {
     const cat = await prisma.category.findFirst({
       where: { id: body.categoryId, restaurantId },
@@ -55,9 +81,9 @@ export async function PATCH(
     if (cat) data.categoryId = cat.id;
   }
 
-  const item = await prisma.menuItem.update({
-    where: { id },
-    data,
+  await prisma.menuItem.updateMany({ where: { id, restaurantId }, data });
+  const item = await prisma.menuItem.findFirst({
+    where: { id, restaurantId },
     include: { category: { select: { id: true, name: true } } },
   });
 

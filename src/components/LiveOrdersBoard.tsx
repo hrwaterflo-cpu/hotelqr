@@ -3,15 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Banknote,
   Bell,
   BellRing,
   CheckCircle2,
+  ChefHat,
   Clock,
+  Flame,
   IndianRupee,
+  LayoutGrid,
   Printer,
   QrCode,
   RefreshCw,
+  Star,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -35,6 +40,7 @@ interface OrderRow {
   paymentMethod: string;
   paymentStatus: string;
   upiRef: string;
+  rating: number | null;
   subtotal: number;
   gstAmount: number;
   totalAmount: number;
@@ -52,6 +58,25 @@ interface AlertRow {
   table: { id: string; name: string; code: string };
 }
 
+interface FloorTableRow {
+  id: string;
+  name: string;
+  code: string;
+  seats: number;
+  floorState: "FREE" | "OCCUPIED" | "PAYMENT_DUE" | "ALERT";
+  activeOrderCount: number;
+  activeTotal: number;
+}
+
+interface FeedbackRow {
+  id: string;
+  orderNumber: string;
+  rating: number;
+  feedbackTags: string;
+  feedbackNote: string;
+  table: { name: string };
+}
+
 interface DashboardStats {
   todayOrdersCount: number;
   todayRevenue: number;
@@ -59,6 +84,8 @@ interface DashboardStats {
   cashRevenue: number;
   pendingOrdersCount: number;
   openAlertsCount: number;
+  avgRating: number | null;
+  ratingsCount: number;
 }
 
 function getMinutesAgo(iso: string): number {
@@ -68,6 +95,11 @@ function getMinutesAgo(iso: string): number {
 export function LiveOrdersBoard() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
+  const [floorTables, setFloorTables] = useState<FloorTableRow[]>([]);
+  const [recentFeedback, setRecentFeedback] = useState<FeedbackRow[]>([]);
+  const [restaurantSlug, setRestaurantSlug] = useState<string>("");
+  const [flashDealActive, setFlashDealActive] = useState(false);
+  const [flashDealText, setFlashDealText] = useState("");
   const [stats, setStats] = useState<DashboardStats>({
     todayOrdersCount: 0,
     todayRevenue: 0,
@@ -75,11 +107,15 @@ export function LiveOrdersBoard() {
     cashRevenue: 0,
     pendingOrdersCount: 0,
     openAlertsCount: 0,
+    avgRating: null,
+    ratingsCount: 0,
   });
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"ACTIVE" | "COMPLETED" | "ALL">("ACTIVE");
+  const [viewMode, setViewMode] = useState<"COUNTER" | "KDS">("COUNTER");
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
+  const [savingDeal, setSavingDeal] = useState(false);
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const knownAlertIdsRef = useRef<Set<string> | null>(null);
@@ -110,6 +146,17 @@ export function LiveOrdersBoard() {
 
       setOrders(incomingOrders);
       setAlerts(incomingAlerts);
+      setFloorTables(data.floorTables || []);
+      setRecentFeedback(data.recentFeedback || []);
+      if (data.restaurant) {
+        setRestaurantSlug(data.restaurant.slug || "");
+        setFlashDealActive((prev) =>
+          loading ? Boolean(data.restaurant.flashDealActive) : prev
+        );
+        setFlashDealText((prev) =>
+          loading ? data.restaurant.flashDealText || "" : prev
+        );
+      }
       if (data.stats) setStats(data.stats);
       setLastUpdated(
         new Date().toLocaleTimeString([], {
@@ -121,7 +168,7 @@ export function LiveOrdersBoard() {
     } finally {
       setLoading(false);
     }
-  }, [soundEnabled]);
+  }, [soundEnabled, loading]);
 
   useEffect(() => {
     fetchLive();
@@ -146,6 +193,25 @@ export function LiveOrdersBoard() {
       method: "PATCH",
     });
     await fetchLive();
+  }
+
+  async function saveFlashDeal(nextActive?: boolean) {
+    setSavingDeal(true);
+    const activeVal =
+      typeof nextActive === "boolean" ? nextActive : flashDealActive;
+    try {
+      await fetch("/api/dashboard/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          flashDealActive: activeVal,
+          flashDealText,
+        }),
+      });
+      setFlashDealActive(activeVal);
+    } finally {
+      setSavingDeal(false);
+    }
   }
 
   function printReceipt(order: OrderRow) {
@@ -176,6 +242,13 @@ export function LiveOrdersBoard() {
   }
 
   const visibleOrders = orders.filter((o) => {
+    if (viewMode === "KDS") {
+      return (
+        o.status === "PENDING" ||
+        o.status === "PREPARING" ||
+        o.status === "READY"
+      );
+    }
     if (filter === "ACTIVE") {
       return (
         o.status !== "CANCELLED" &&
@@ -187,6 +260,9 @@ export function LiveOrdersBoard() {
     }
     return true;
   });
+
+  const kdsSortedOrders =
+    viewMode === "KDS" ? [...visibleOrders].reverse() : visibleOrders;
 
   const upiPercent =
     stats.todayRevenue > 0
@@ -225,7 +301,33 @@ export function LiveOrdersBoard() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Counter vs KDS Mode Switch */}
+          <div className="flex rounded-xl border border-stone-200 bg-white p-1">
+            <button
+              onClick={() => setViewMode("COUNTER")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                viewMode === "COUNTER"
+                  ? "bg-zinc-900 text-white"
+                  : "text-stone-600"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Counter
+            </button>
+            <button
+              onClick={() => setViewMode("KDS")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
+                viewMode === "KDS"
+                  ? "bg-orange-600 text-white"
+                  : "text-stone-600"
+              }`}
+            >
+              <ChefHat className="h-3.5 w-3.5" />
+              Kitchen KDS
+            </button>
+          </div>
+
           <button
             onClick={() => {
               const next = !soundEnabled;
@@ -255,7 +357,7 @@ export function LiveOrdersBoard() {
         </div>
       </div>
 
-      {/* Live Waiter / Cash / UPI Verification Alerts */}
+      {/* Live Waiter / Cash / UPI Verification / Low Rating Alerts */}
       {alerts.length > 0 && (
         <div className="rounded-2xl border-2 border-red-400 bg-gradient-to-r from-red-50 to-amber-50 p-4 shadow-md">
           <div className="flex items-center gap-2 text-sm font-extrabold text-red-900">
@@ -275,6 +377,8 @@ export function LiveOrdersBoard() {
                         ? "bg-amber-100 text-amber-700"
                         : alert.type === "UPI_VERIFICATION"
                         ? "bg-emerald-100 text-emerald-700"
+                        : alert.type === "LOW_RATING"
+                        ? "bg-purple-100 text-purple-700"
                         : "bg-red-100 text-red-700"
                     }`}
                   >
@@ -282,6 +386,8 @@ export function LiveOrdersBoard() {
                       <Banknote className="h-4 w-4" />
                     ) : alert.type === "UPI_VERIFICATION" ? (
                       <QrCode className="h-4 w-4" />
+                    ) : alert.type === "LOW_RATING" ? (
+                      <AlertTriangle className="h-4 w-4" />
                     ) : (
                       <Bell className="h-4 w-4" />
                     )}
@@ -331,108 +437,216 @@ export function LiveOrdersBoard() {
         </div>
       )}
 
-      {/* Business KPI Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs sm:col-span-2">
-          <div className="flex items-start justify-between">
-            <div>
+      {viewMode === "COUNTER" && (
+        <>
+          {/* Live Flash Deal Broadcaster */}
+          <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50/60 to-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-white">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                    Live Table Flash Deal Broadcast
+                  </p>
+                  <p className="text-[11px] text-stone-600">
+                    Push an instant offer banner to every diner&apos;s QR menu
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-wrap items-center gap-2 sm:max-w-xl">
+                <input
+                  type="text"
+                  value={flashDealText}
+                  onChange={(e) => setFlashDealText(e.target.value)}
+                  placeholder="e.g. Happy Hour: Free Gulab Jamun on ₹599+!"
+                  className="min-w-[200px] flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-orange-500"
+                />
+                <button
+                  type="button"
+                  disabled={savingDeal}
+                  onClick={() => saveFlashDeal(!flashDealActive)}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-2xs ${
+                    flashDealActive
+                      ? "bg-emerald-600 hover:bg-emerald-700"
+                      : "bg-zinc-900 hover:bg-zinc-800"
+                  }`}
+                >
+                  {flashDealActive ? "Deal LIVE (Click to Pause)" : "Launch Deal"}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Business KPI Strip */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs sm:col-span-2">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    Today&apos;s Settled Revenue
+                  </p>
+                  <p className="mt-1 text-3xl font-extrabold text-stone-900">
+                    {formatINR(stats.todayRevenue)}
+                  </p>
+                </div>
+                <div className="text-right text-xs">
+                  <p className="font-semibold text-emerald-700">
+                    UPI: {formatINR(stats.upiRevenue)}
+                  </p>
+                  <p className="font-semibold text-amber-700">
+                    Cash: {formatINR(stats.cashRevenue)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${upiPercent}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-stone-500">
+                  {stats.todayRevenue > 0
+                    ? `${upiPercent}% UPI · ${100 - upiPercent}% Cash`
+                    : "No paid bills yet today"}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 shadow-2xs">
+              <p className="text-xs font-bold uppercase tracking-wider text-orange-700">
+                Kitchen Queue
+              </p>
+              <p className="mt-1.5 text-3xl font-extrabold text-orange-600">
+                {stats.pendingOrdersCount}
+              </p>
+              <p className="mt-1 text-xs text-stone-500">
+                {stats.todayOrdersCount} orders today
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
               <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                Today&apos;s Settled Revenue
+                Guest Experience
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-stone-900">
-                {formatINR(stats.todayRevenue)}
+              <p className="mt-1.5 flex items-center gap-1.5 text-3xl font-extrabold text-stone-900">
+                {stats.avgRating !== null ? (
+                  <>
+                    {stats.avgRating}
+                    <Star className="h-6 w-6 fill-amber-400 text-amber-400" />
+                  </>
+                ) : (
+                  <span className="text-lg text-stone-400">No ratings yet</span>
+                )}
               </p>
-            </div>
-            <div className="text-right text-xs">
-              <p className="font-semibold text-emerald-700">
-                UPI: {formatINR(stats.upiRevenue)}
-              </p>
-              <p className="font-semibold text-amber-700">
-                Cash: {formatINR(stats.cashRevenue)}
+              <p className="mt-1 text-xs text-stone-500">
+                {stats.ratingsCount} diner reviews collected
               </p>
             </div>
           </div>
 
-          <div className="mt-3">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
-                style={{ width: `${upiPercent}%` }}
-              />
+          {/* Live Table Floor Map */}
+          {floorTables.length > 0 && (
+            <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-600">
+                  Live Table Floor Map ({floorTables.length} Tables)
+                </h3>
+                <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-stone-500">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    Free
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+                    Dining
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                    Pay Due
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                    Alert
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6 lg:grid-cols-8">
+                {floorTables.map((t) => {
+                  const styleMap = {
+                    FREE: "border-emerald-200 bg-emerald-50/70 text-emerald-900",
+                    OCCUPIED: "border-blue-300 bg-blue-50 text-blue-950",
+                    PAYMENT_DUE:
+                      "border-amber-400 bg-amber-50 text-amber-950 ring-2 ring-amber-400/20",
+                    ALERT:
+                      "border-red-400 bg-red-50 text-red-950 ring-2 ring-red-400/30",
+                  }[t.floorState];
+
+                  return (
+                    <Link
+                      key={t.id}
+                      href={
+                        restaurantSlug
+                          ? `/r/${restaurantSlug}/table/${t.code}`
+                          : "/dashboard/tables"
+                      }
+                      target="_blank"
+                      className={`rounded-xl border p-2.5 text-center transition hover:scale-[1.02] ${styleMap}`}
+                    >
+                      <p className="text-xs font-extrabold">{t.name}</p>
+                      <p className="mt-0.5 text-[10px] font-semibold opacity-80">
+                        {t.floorState === "FREE"
+                          ? `${t.seats} seats`
+                          : formatINR(t.activeTotal)}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
             </div>
-            <p className="mt-1 text-[11px] text-stone-500">
-              {stats.todayRevenue > 0
-                ? `${upiPercent}% UPI · ${100 - upiPercent}% Cash`
-                : "No paid bills yet today"}
-            </p>
+          )}
+
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-2">
+            {(
+              [
+                { key: "ACTIVE", label: "Active & Unpaid" },
+                { key: "COMPLETED", label: "Settled & Served" },
+                { key: "ALL", label: "All Recent" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setFilter(tab.key)}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  filter === tab.key
+                    ? "bg-zinc-900 text-white shadow-xs"
+                    : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 shadow-2xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-orange-700">
-            Active Kitchen Queue
-          </p>
-          <p className="mt-1.5 text-3xl font-extrabold text-orange-600">
-            {stats.pendingOrdersCount}
-          </p>
-          <p className="mt-1 text-xs text-stone-500">
-            {stats.todayOrdersCount} total orders today
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-stone-500">
-            Floor Shortcuts
-          </p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <Link
-              href="/dashboard/tables"
-              className="rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-800"
-            >
-              Print QR Cards
-            </Link>
-            <Link
-              href="/dashboard/settings"
-              className="rounded-xl bg-orange-100 px-3 py-1.5 text-xs font-bold text-orange-800 hover:bg-orange-200"
-            >
-              UPI / QR Setup
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2">
-        {(
-          [
-            { key: "ACTIVE", label: "Active & Unpaid" },
-            { key: "COMPLETED", label: "Settled & Served" },
-            { key: "ALL", label: "All Recent" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-              filter === tab.key
-                ? "bg-zinc-900 text-white shadow-xs"
-                : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-100"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        </>
+      )}
 
       {/* Orders Grid */}
       {loading ? (
         <div className="rounded-2xl border border-stone-200 bg-white p-10 text-center text-sm text-stone-500">
           Loading live orders...
         </div>
-      ) : visibleOrders.length === 0 ? (
+      ) : kdsSortedOrders.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-stone-300 bg-white p-12 text-center">
           <p className="text-base font-bold text-stone-700">
-            No orders in this queue right now
+            {viewMode === "KDS"
+              ? "Kitchen queue is clear!"
+              : "No orders in this queue right now"}
           </p>
           <p className="mt-1 text-sm text-stone-500">
             Scan any table QR code and place an order — it appears here
@@ -441,7 +655,7 @@ export function LiveOrdersBoard() {
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleOrders.map((order) => {
+          {kdsSortedOrders.map((order) => {
             const minsAgo = getMinutesAgo(order.createdAt);
             return (
               <div
@@ -522,9 +736,11 @@ export function LiveOrdersBoard() {
                             {item.quantity}x {item.name}
                           </span>
                         </div>
-                        <span className="font-mono text-xs text-stone-600">
-                          {formatINR(item.price * item.quantity)}
-                        </span>
+                        {viewMode === "COUNTER" && (
+                          <span className="font-mono text-xs text-stone-600">
+                            {formatINR(item.price * item.quantity)}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -536,67 +752,69 @@ export function LiveOrdersBoard() {
                   )}
 
                   {/* Totals + Payment Status */}
-                  <div className="mt-4 rounded-xl bg-stone-50 p-3">
-                    <div className="flex items-center justify-between text-xs text-stone-500">
-                      <span>
-                        Sub {formatINR(order.subtotal)} + GST{" "}
-                        {formatINR(order.gstAmount)}
-                      </span>
-                      <span className="text-base font-extrabold text-stone-900">
-                        {formatINR(order.totalAmount)}
-                      </span>
-                    </div>
+                  {viewMode === "COUNTER" && (
+                    <div className="mt-4 rounded-xl bg-stone-50 p-3">
+                      <div className="flex items-center justify-between text-xs text-stone-500">
+                        <span>
+                          Sub {formatINR(order.subtotal)} + GST{" "}
+                          {formatINR(order.gstAmount)}
+                        </span>
+                        <span className="text-base font-extrabold text-stone-900">
+                          {formatINR(order.totalAmount)}
+                        </span>
+                      </div>
 
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-2">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
-                          order.paymentStatus === "PAID"
-                            ? "bg-emerald-100 text-emerald-800"
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                            order.paymentStatus === "PAID"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : order.paymentStatus === "CASH_REQUESTED"
+                              ? "bg-amber-100 text-amber-900"
+                              : order.paymentStatus === "UPI_CLAIMED"
+                              ? "bg-blue-100 text-blue-900"
+                              : "bg-stone-200 text-stone-700"
+                          }`}
+                        >
+                          <IndianRupee className="h-3 w-3" />
+                          {order.paymentStatus === "PAID"
+                            ? `PAID (${order.paymentMethod})`
                             : order.paymentStatus === "CASH_REQUESTED"
-                            ? "bg-amber-100 text-amber-900"
+                            ? "CASH REQUESTED"
                             : order.paymentStatus === "UPI_CLAIMED"
-                            ? "bg-blue-100 text-blue-900"
-                            : "bg-stone-200 text-stone-700"
-                        }`}
-                      >
-                        <IndianRupee className="h-3 w-3" />
-                        {order.paymentStatus === "PAID"
-                          ? `PAID (${order.paymentMethod})`
-                          : order.paymentStatus === "CASH_REQUESTED"
-                          ? "CASH REQUESTED"
-                          : order.paymentStatus === "UPI_CLAIMED"
-                          ? `UPI CLAIMED${order.upiRef ? ` (${order.upiRef})` : ""}`
-                          : "UNPAID"}
-                      </span>
+                            ? `UPI CLAIMED${order.upiRef ? ` (${order.upiRef})` : ""}`
+                            : "UNPAID"}
+                        </span>
 
-                      {order.paymentStatus !== "PAID" && (
-                        <div className="flex gap-1.5">
-                          <button
-                            onClick={() =>
-                              updateOrder(order.id, {
-                                paymentStatus: "PAID",
-                                paymentMethod: "CASH",
-                              })
-                            }
-                            className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-zinc-800"
-                          >
-                            Paid Cash
-                          </button>
-                          <button
-                            onClick={() =>
-                              updateOrder(order.id, {
-                                paymentStatus: "PAID",
-                                paymentMethod: "UPI",
-                              })
-                            }
-                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
-                          >
-                            Paid UPI
-                          </button>
-                        </div>
-                      )}
+                        {order.paymentStatus !== "PAID" && (
+                          <div className="flex gap-1.5">
+                            <button
+                              onClick={() =>
+                                updateOrder(order.id, {
+                                  paymentStatus: "PAID",
+                                  paymentMethod: "CASH",
+                                })
+                              }
+                              className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-zinc-800"
+                            >
+                              Paid Cash
+                            </button>
+                            <button
+                              onClick={() =>
+                                updateOrder(order.id, {
+                                  paymentStatus: "PAID",
+                                  paymentMethod: "UPI",
+                                })
+                              }
+                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                            >
+                              Paid UPI
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Kitchen Stage Actions */}
@@ -648,6 +866,41 @@ export function LiveOrdersBoard() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Recent Guest Ratings & Private Feedback */}
+      {viewMode === "COUNTER" && recentFeedback.length > 0 && (
+        <div className="rounded-2xl border border-stone-200 bg-white p-5">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+            Recent Guest Table Reviews
+          </h3>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {recentFeedback.map((fb) => (
+              <div
+                key={fb.id}
+                className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-stone-900">
+                    {fb.table.name} · {fb.orderNumber}
+                  </span>
+                  <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-600">
+                    {fb.rating}{" "}
+                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  </span>
+                </div>
+                {fb.feedbackTags && (
+                  <p className="mt-1 font-medium text-emerald-700">
+                    {fb.feedbackTags.split(",").join(" · ")}
+                  </p>
+                )}
+                {fb.feedbackNote && (
+                  <p className="mt-1 text-stone-600">&ldquo;{fb.feedbackNote}&rdquo;</p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

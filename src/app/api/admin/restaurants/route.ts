@@ -63,11 +63,11 @@ export async function POST(request: Request) {
       Math.max(1, Number(body?.initialTables) || 5)
     );
 
-    if (!name || !username || password.length < 4) {
+    if (!name || !username || password.length < 12) {
       return NextResponse.json(
         {
           error:
-            "Hotel name, valid User ID, and password (min 4 chars) are required.",
+            "Hotel name, valid User ID, and password (min 12 characters) are required.",
         },
         { status: 400 }
       );
@@ -103,6 +103,18 @@ export async function POST(request: Request) {
         upiPayeeName: name,
         planName,
         isActive: true,
+        subscription: {
+          create: {
+            planName,
+            status: "TRIAL",
+            maxTables:
+              planName === "ENTERPRISE" ? 500 : planName === "PRO" ? 100 : 5,
+            maxMenuItems:
+              planName === "ENTERPRISE" ? 10000 : planName === "PRO" ? 1000 : 50,
+            maxStaff:
+              planName === "ENTERPRISE" ? 100 : planName === "PRO" ? 20 : 2,
+          },
+        },
         users: {
           create: {
             username,
@@ -132,6 +144,17 @@ export async function POST(request: Request) {
         _count: {
           select: { tables: true, menuItems: true, orders: true },
         },
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        restaurantId: restaurant.id,
+        actorUserId: session.userId,
+        action: "RESTAURANT_CREATED",
+        entityType: "Restaurant",
+        entityId: restaurant.id,
+        metadata: JSON.stringify({ planName, initialTables }),
       },
     });
 

@@ -94,7 +94,7 @@ export function AdminDashboardClient({
   function generateRandomPassword() {
     const chars = "abcdefghijkmnpqrstuvwxyz23456789";
     let pass = "";
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       pass += chars[Math.floor(Math.random() * chars.length)];
     }
     setPassword(pass);
@@ -414,10 +414,10 @@ export function AdminDashboardClient({
                   <input
                     type="text"
                     required
-                    minLength={4}
+                    minLength={12}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 4 characters"
+                    placeholder="Min 12 characters"
                     className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-orange-500"
                   />
                   <button

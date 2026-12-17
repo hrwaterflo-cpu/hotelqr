@@ -29,12 +29,35 @@ export async function PATCH(
     return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
-  const body = await request.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
   const data: Record<string, unknown> = {};
 
+  const allowedNext: Record<string, string[]> = {
+    PENDING: ["PREPARING", "CANCELLED"],
+    PREPARING: ["READY", "CANCELLED"],
+    READY: ["SERVED", "CANCELLED"],
+    SERVED: [],
+    CANCELLED: [],
+  };
+
   if (typeof body.status === "string" && VALID_STATUSES.includes(body.status)) {
+    if (
+      body.status !== existing.status &&
+      !allowedNext[existing.status]?.includes(body.status)
+    ) {
+      return NextResponse.json(
+        { error: `Cannot change order from ${existing.status} to ${body.status}.` },
+        { status: 409 }
+      );
+    }
     data.status = body.status;
   }
+
   if (
     typeof body.paymentStatus === "string" &&
     VALID_PAYMENT_STATUSES.includes(body.paymentStatus)
@@ -48,12 +71,36 @@ export async function PATCH(
     data.paymentMethod = body.paymentMethod;
   }
 
-  const updated = await prisma.order.update({
-    where: { id },
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ error: "No valid changes supplied." }, { status: 400 });
+  }
+
+  const updated = await prisma.order.updateMany({
+    where: { id, restaurantId },
     data,
+  });
+  if (updated.count !== 1) {
+    return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  }
+  const refreshed = await prisma.order.findFirst({
+    where: { id, restaurantId },
     include: {
       table: { select: { id: true, name: true, code: true } },
       items: true,
+    },
+  });
+  if (!refreshed) {
+    return NextResponse.json({ error: "Order not found." }, { status: 404 });
+  }
+
+  await prisma.auditLog.create({
+    data: {
+      restaurantId,
+      actorUserId: auth.session.userId,
+      action: "ORDER_UPDATED",
+      entityType: "Order",
+      entityId: id,
+      metadata: JSON.stringify({ changedFields: Object.keys(data) }),
     },
   });
 
@@ -71,9 +118,9 @@ export async function PATCH(
       },
     });
     metric("payments.settled", 1, {
-      method: updated.paymentMethod || "UNKNOWN",
+      method: refreshed.paymentMethod || "UNKNOWN",
     });
   }
 
-  return NextResponse.json({ order: updated });
+  return NextResponse.json({ order: refreshed });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRestaurantSession } from "@/lib/auth";
+import { isValidImageDataUrl } from "@/lib/validation";
 
 export async function GET() {
   const auth = await requireRestaurantSession();
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   const body = await request.json();
 
   if (body.kind === "category") {
-    const name = String(body.name || "").trim();
+    const name = String(body.name || "").trim().slice(0, 100);
     if (!name) {
       return NextResponse.json(
         { error: "Category name is required." },
@@ -47,8 +48,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ category }, { status: 201 });
   }
 
-  const name = String(body.name || "").trim();
-  const description = String(body.description || "").trim();
+  const name = String(body.name || "").trim().slice(0, 120);
+  const description = String(body.description || "").trim().slice(0, 300);
   const price = Number(body.price);
   const categoryId = String(body.categoryId || "");
   const dietType = ["VEG", "NON_VEG", "EGG"].includes(body.dietType)
@@ -59,6 +60,13 @@ export async function POST(request: Request) {
     typeof body.imageDataUrl === "string" && body.imageDataUrl.trim()
       ? body.imageDataUrl.trim()
       : null;
+
+  if (imageDataUrl && !isValidImageDataUrl(imageDataUrl)) {
+    return NextResponse.json(
+      { error: "Image must be PNG, JPEG or WebP and under 1.5 MB." },
+      { status: 400 }
+    );
+  }
 
   if (!name || !categoryId || Number.isNaN(price) || price < 0) {
     return NextResponse.json(

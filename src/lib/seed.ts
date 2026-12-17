@@ -4,6 +4,11 @@ import { hashPassword } from "./auth";
 let seedPromise: Promise<void> | null = null;
 
 async function runSeed() {
+  if (process.env.NODE_ENV === "production") {
+    // Production accounts must be created explicitly via `npm run bootstrap:admin`
+    return;
+  }
+
   const existingUsers = await prisma.user.count();
   if (existingUsers > 0) return;
 
@@ -33,8 +38,20 @@ async function runSeed() {
       upiPayeeName: "Spice Garden Bistro",
       paymentMode: "BOTH",
       cashEnabled: true,
+      flashDealActive: true,
+      flashDealText: "Chef Special: Free Masala Chaas on orders above ₹499!",
+      googleReviewUrl: "https://g.page/r/example-review",
       planName: "PRO",
       isActive: true,
+      subscription: {
+        create: {
+          planName: "PRO",
+          status: "ACTIVE",
+          maxTables: 100,
+          maxMenuItems: 1000,
+          maxStaff: 20,
+        },
+      },
       users: {
         create: {
           username: "spicegarden",
@@ -178,7 +195,6 @@ async function runSeed() {
     )
   );
 
-  // Seed one active demo order on Table 2
   const sampleSubtotal = items[0].price + items[3].price + items[5].price * 2;
   const sampleGst = Math.round(sampleSubtotal * 0.05 * 100) / 100;
   const sampleTotal = Math.round((sampleSubtotal + sampleGst) * 100) / 100;
@@ -224,7 +240,7 @@ async function runSeed() {
     },
   });
 
-  // Demo Restaurant 2: Royal Tadka House (proves strict multi-tenant isolation)
+  // Demo Restaurant 2: Royal Tadka House
   const royalTadka = await prisma.restaurant.create({
     data: {
       name: "Royal Tadka House",
@@ -241,6 +257,15 @@ async function runSeed() {
       cashEnabled: true,
       planName: "STARTER",
       isActive: true,
+      subscription: {
+        create: {
+          planName: "STARTER",
+          status: "ACTIVE",
+          maxTables: 5,
+          maxMenuItems: 50,
+          maxStaff: 2,
+        },
+      },
       users: {
         create: {
           username: "royaltadka",

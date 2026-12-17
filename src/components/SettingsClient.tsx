@@ -7,6 +7,8 @@ import {
   IndianRupee,
   QrCode,
   Save,
+  Sparkles,
+  Star,
   Upload,
 } from "lucide-react";
 import { fileToCompressedDataUrl } from "@/lib/image-upload";
@@ -17,6 +19,7 @@ export function SettingsClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
@@ -35,6 +38,11 @@ export function SettingsClient() {
     "BOTH" | "UPI_ID" | "CUSTOM_QR" | "CASH_ONLY"
   >("BOTH");
   const [cashEnabled, setCashEnabled] = useState(true);
+
+  // Unique growth boosters
+  const [flashDealActive, setFlashDealActive] = useState(false);
+  const [flashDealText, setFlashDealText] = useState("");
+  const [googleReviewUrl, setGoogleReviewUrl] = useState("");
 
   useEffect(() => {
     fetch("/api/dashboard/settings", { cache: "no-store" })
@@ -55,6 +63,9 @@ export function SettingsClient() {
         setCustomQrDataUrl(r.customQrDataUrl || null);
         setPaymentMode(r.paymentMode || "BOTH");
         setCashEnabled(Boolean(r.cashEnabled));
+        setFlashDealActive(Boolean(r.flashDealActive));
+        setFlashDealText(r.flashDealText || "");
+        setGoogleReviewUrl(r.googleReviewUrl || "");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -80,6 +91,7 @@ export function SettingsClient() {
     e.preventDefault();
     setSaving(true);
     setSavedBanner(false);
+    setErrorMsg("");
     try {
       const res = await fetch("/api/dashboard/settings", {
         method: "PATCH",
@@ -98,12 +110,18 @@ export function SettingsClient() {
           customQrDataUrl,
           paymentMode,
           cashEnabled,
+          flashDealActive,
+          flashDealText,
+          googleReviewUrl,
         }),
       });
-      if (res.ok) {
-        setSavedBanner(true);
-        setTimeout(() => setSavedBanner(false), 3000);
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Could not save settings.");
+        return;
       }
+      setSavedBanner(true);
+      setTimeout(() => setSavedBanner(false), 3000);
     } finally {
       setSaving(false);
     }
@@ -130,42 +148,47 @@ export function SettingsClient() {
     <form onSubmit={handleSave} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-stone-900">
-            Hotel Branding &amp; Payment Settings
+          <h2 className="text-xl font-extrabold text-stone-900">
+            Branding, Direct UPI &amp; Growth Boosters
           </h2>
           <p className="text-sm text-stone-500">
-            Configure your restaurant identity, GST, UPI ID, or upload your own
-            GPay/PhonePe QR photo.
+            Customize your hotel identity, UPI ID / QR Photo, live flash deals,
+            and Google Review booster.
           </p>
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
-          {saving ? "Saving..." : "Save Settings"}
+          {saving ? "Saving..." : "Save All Settings"}
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          {errorMsg}
+        </div>
+      )}
 
       {savedBanner && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
           <CheckCircle2 className="h-4 w-4" />
-          Settings saved! Customer QR menu &amp; payment screen updated
-          instantly.
+          Settings saved! Customer QR menu &amp; checkout updated immediately.
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Restaurant Profile */}
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 space-y-4">
-          <h3 className="text-base font-bold text-stone-900">
+        <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-6">
+          <h3 className="text-base font-extrabold text-stone-900">
             1. Restaurant Profile &amp; Tax
           </h3>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-600">
+            <label className="mb-1 block text-xs font-bold text-stone-600">
               Hotel / Restaurant Name *
             </label>
             <input
@@ -178,7 +201,7 @@ export function SettingsClient() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-600">
+            <label className="mb-1 block text-xs font-bold text-stone-600">
               Tagline (Shown on Customer Menu)
             </label>
             <input
@@ -191,7 +214,7 @@ export function SettingsClient() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 Phone
               </label>
               <input
@@ -202,7 +225,7 @@ export function SettingsClient() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 GST % (0 for No GST)
               </label>
               <input
@@ -218,7 +241,7 @@ export function SettingsClient() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-600">
+            <label className="mb-1 block text-xs font-bold text-stone-600">
               Address
             </label>
             <input
@@ -231,7 +254,7 @@ export function SettingsClient() {
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 Brand Accent Color
               </label>
               <div className="flex items-center gap-2">
@@ -248,7 +271,7 @@ export function SettingsClient() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 Restaurant Logo
               </label>
               <div className="flex items-center gap-2">
@@ -275,23 +298,23 @@ export function SettingsClient() {
         </div>
 
         {/* Direct Payment Setup */}
-        <div className="rounded-2xl border border-stone-200 bg-white p-6 space-y-5">
+        <div className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6">
           <div className="flex items-center gap-2">
             <IndianRupee className="h-5 w-5 text-emerald-600" />
-            <h3 className="text-base font-bold text-stone-900">
+            <h3 className="text-base font-extrabold text-stone-900">
               2. Direct UPI &amp; Cash Payment Setup
             </h3>
           </div>
 
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
             <strong>Zero Payment Gateway Fee:</strong> Enter your UPI ID
-            (auto-generates bill amount QR) OR upload your GPay/PhonePe/Paytm QR
-            photo. Payments go 100% directly to your bank!
+            (auto-generates bill &amp; split-bill QR) OR upload your
+            GPay/PhonePe/Paytm QR photo.
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 Your UPI ID
               </label>
               <input
@@ -303,7 +326,7 @@ export function SettingsClient() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-stone-600">
+              <label className="mb-1 block text-xs font-bold text-stone-600">
                 UPI Payee Name
               </label>
               <input
@@ -316,9 +339,8 @@ export function SettingsClient() {
             </div>
           </div>
 
-          {/* Upload Own QR Photo */}
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-stone-600">
+            <label className="mb-1.5 block text-xs font-bold text-stone-600">
               Upload Your Payment QR Photo (GPay / PhonePe / BharatPe / Paytm)
             </label>
             <div className="flex flex-wrap items-center gap-4">
@@ -344,9 +366,8 @@ export function SettingsClient() {
             </div>
           </div>
 
-          {/* Payment Display Mode */}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-stone-600">
+            <label className="mb-1 block text-xs font-bold text-stone-600">
               Which UPI option should customers see?
             </label>
             <select
@@ -386,13 +407,13 @@ export function SettingsClient() {
               </p>
               {sampleUpiUri ? (
                 <div className="flex flex-col items-center">
-                  <QrImage value={sampleUpiUri} size={130} />
+                  <QrImage value={sampleUpiUri} size={120} />
                   <p className="mt-1.5 font-mono text-[11px] text-stone-600">
                     {upiId}
                   </p>
                 </div>
               ) : (
-                <div className="flex h-32 items-center justify-center text-xs text-stone-400">
+                <div className="flex h-28 items-center justify-center text-xs text-stone-400">
                   Enter UPI ID above to preview
                 </div>
               )}
@@ -407,15 +428,70 @@ export function SettingsClient() {
                   <img
                     src={customQrDataUrl}
                     alt="Uploaded Merchant QR"
-                    className="h-32 w-32 rounded-xl border bg-white object-contain"
+                    className="h-28 w-28 rounded-xl border bg-white object-contain"
                   />
                 </div>
               ) : (
-                <div className="flex h-32 flex-col items-center justify-center gap-1 text-xs text-stone-400">
+                <div className="flex h-28 flex-col items-center justify-center gap-1 text-xs text-stone-400">
                   <QrCode className="h-6 w-6" />
                   No custom QR photo uploaded
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+
+        {/* Unique Growth Boosters */}
+        <div className="space-y-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/60 to-white p-6 lg:col-span-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-amber-600" />
+            <h3 className="text-base font-extrabold text-stone-900">
+              3. Unique Growth Boosters (Flash Deal &amp; Google Review Magnet)
+            </h3>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+              <label className="flex cursor-pointer items-center justify-between">
+                <span className="text-sm font-bold text-stone-900">
+                  Live Table &ldquo;Chef&apos;s Flash Deal&rdquo; Banner
+                </span>
+                <input
+                  type="checkbox"
+                  checked={flashDealActive}
+                  onChange={(e) => setFlashDealActive(e.target.checked)}
+                  className="h-4 w-4 rounded accent-orange-600"
+                />
+              </label>
+              <input
+                type="text"
+                value={flashDealText}
+                onChange={(e) => setFlashDealText(e.target.value)}
+                placeholder="e.g. Happy Hour: Free Masala Chaas on orders above ₹499!"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              />
+              <p className="text-xs text-stone-500">
+                Appears as a glowing offer banner on every diner&apos;s mobile
+                menu immediately!
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-stone-900">
+                <Star className="h-4 w-4 text-amber-500" />
+                Smart Google Review Magnet URL
+              </div>
+              <input
+                type="url"
+                value={googleReviewUrl}
+                onChange={(e) => setGoogleReviewUrl(e.target.value)}
+                placeholder="https://g.page/r/your-hotel-review-link"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              />
+              <p className="text-xs text-stone-500">
+                4–5 star ratings prompt guests to post on Google Maps. 1–3 star
+                ratings stay private &amp; alert your manager instead!
+              </p>
             </div>
           </div>
         </div>

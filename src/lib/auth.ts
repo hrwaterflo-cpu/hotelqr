@@ -6,9 +6,15 @@ import { prisma } from "./prisma";
 export const SESSION_COOKIE_NAME = "restroqr_session";
 
 function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET || "restroqr-dev-secret-change-in-production-32chars";
-  return new TextEncoder().encode(secret);
+  const secret = process.env.AUTH_SECRET;
+  if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
+    throw new Error(
+      "AUTH_SECRET must be set to a random value of at least 32 characters in production."
+    );
+  }
+  return new TextEncoder().encode(
+    secret || "local-development-only-restroqr-secret-32chars-minimum"
+  );
 }
 
 export interface SessionPayload {

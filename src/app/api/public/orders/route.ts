@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { metric } from "@vercel/functions";
 import { prisma } from "@/lib/prisma";
 import { generateOrderNumber } from "@/lib/format";
+import {
+  createCustomerOrderToken,
+  hashCustomerOrderToken,
+} from "@/lib/customer-order-access";
 
 export async function POST(request: Request) {
   const startedAt = performance.now();
@@ -13,9 +17,18 @@ export async function POST(request: Request) {
     const notes = String(body?.notes || "").trim();
     const rawItems = Array.isArray(body?.items) ? body.items : [];
 
-    if (!slug || !tableCode || rawItems.length === 0) {
+    if (
+      !slug ||
+      slug.length > 80 ||
+      !tableCode ||
+      tableCode.length > 32 ||
+      customerName.length > 80 ||
+      notes.length > 500 ||
+      rawItems.length === 0 ||
+      rawItems.length > 50
+    ) {
       return NextResponse.json(
-        { error: "Table info and at least one menu item are required." },
+        { error: "Table info and valid menu items are required." },
         { status: 400 }
       );
     }
@@ -44,23 +57,28 @@ export async function POST(request: Request) {
     const qtyById = new Map<string, number>();
     for (const entry of rawItems) {
       const id = String(entry?.menuItemId || "");
-      const qty = Math.min(20, Math.max(1, Math.floor(Number(entry?.quantity) || 0)));
-      if (id && qty > 0) {
-        qtyById.set(id, (qtyById.get(id) || 0) + qty);
+      const qty = Math.floor(Number(entry?.quantity) || 0);
+      if (!id || qty < 1 || qty > 20) {
+        return NextResponse.json(
+          { error: "Invalid item quantity." },
+          { status: 400 }
+        );
       }
+      qtyById.set(id, Math.min(20, (qtyById.get(id) || 0) + qty));
     }
 
+    const requestedIds = Array.from(qtyById.keys());
     const dbItems = await prisma.menuItem.findMany({
       where: {
         restaurantId: restaurant.id,
-        id: { in: Array.from(qtyById.keys()) },
+        id: { in: requestedIds },
         isAvailable: true,
       },
     });
 
-    if (dbItems.length === 0) {
+    if (dbItems.length !== requestedIds.length) {
       return NextResponse.json(
-        { error: "Selected items are unavailable. Please refresh the menu." },
+        { error: "One or more items are unavailable. Please refresh the menu." },
         { status: 400 }
       );
     }
@@ -82,6 +100,9 @@ export async function POST(request: Request) {
       Math.round(subtotal * (restaurant.gstPercent / 100) * 100) / 100;
     const totalAmount = Math.round((subtotal + gstAmount) * 100) / 100;
 
+    const customerToken = createCustomerOrderToken();
+    const customerTokenHash = hashCustomerOrderToken(customerToken);
+
     const order = await prisma.order.create({
       data: {
         restaurantId: restaurant.id,
@@ -92,6 +113,7 @@ export async function POST(request: Request) {
         status: "PENDING",
         paymentMethod: "NONE",
         paymentStatus: "UNPAID",
+        customerTokenHash,
         subtotal,
         gstAmount,
         totalAmount,
@@ -104,7 +126,13 @@ export async function POST(request: Request) {
     });
 
     metric("orders.created", 1, { outcome: "success" });
-    return NextResponse.json({ order }, { status: 201 });
+    return NextResponse.json(
+      {
+        order: { ...order, customerTokenHash: undefined },
+        customerToken,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("Create public order error:", error);
     metric("orders.created", 1, { outcome: "error" });

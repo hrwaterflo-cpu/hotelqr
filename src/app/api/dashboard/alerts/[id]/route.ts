@@ -13,17 +13,14 @@ export async function PATCH(
   const { restaurantId } = auth;
   const { id } = await context.params;
 
-  const existing = await prisma.tableAlert.findFirst({
+  const res = await prisma.tableAlert.updateMany({
     where: { id, restaurantId },
+    data: { status: "RESOLVED", resolvedAt: new Date() },
   });
-  if (!existing) {
+  if (res.count === 0) {
     return NextResponse.json({ error: "Alert not found" }, { status: 404 });
   }
 
-  const alert = await prisma.tableAlert.update({
-    where: { id },
-    data: { status: "RESOLVED", resolvedAt: new Date() },
-  });
-
+  const alert = await prisma.tableAlert.findFirst({ where: { id, restaurantId } });
   return NextResponse.json({ alert });
 }

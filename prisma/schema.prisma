@@ -35,17 +35,21 @@ model Restaurant {
   customQrDataUrl String?
   paymentMode     String            @default("BOTH") // BOTH | UPI_ID | CUSTOM_QR | CASH_ONLY
   cashEnabled     Boolean           @default(true)
+  flashDealActive Boolean           @default(false)
+  flashDealText   String            @default("")
+  googleReviewUrl String            @default("")
   planName        String            @default("PRO")
   isActive        Boolean           @default(true)
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @updatedAt
 
-  users      User[]
-  categories Category[]
-  menuItems  MenuItem[]
-  tables     RestaurantTable[]
-  orders     Order[]
-  alerts     TableAlert[]
+  users        User[]
+  categories   Category[]
+  menuItems    MenuItem[]
+  tables       RestaurantTable[]
+  orders       Order[]
+  alerts       TableAlert[]
+  subscription Subscription?
 }
 
 model Category {
@@ -95,37 +99,41 @@ model RestaurantTable {
 }
 
 model Order {
-  id            String          @id @default(cuid())
-  restaurantId  String
-  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  tableId       String
-  table         RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
-  orderNumber   String
-  customerName  String          @default("")
-  notes         String          @default("")
-  status        String          @default("PENDING") // PENDING | PREPARING | READY | SERVED | CANCELLED
-  paymentMethod String          @default("NONE") // NONE | UPI | CASH
-  paymentStatus String          @default("UNPAID") // UNPAID | CASH_REQUESTED | UPI_CLAIMED | PAID
-  upiRef        String          @default("")
-  subtotal      Float
-  gstAmount     Float
-  totalAmount   Float
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id                String          @id @default(cuid())
+  restaurantId      String
+  restaurant        Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableId           String
+  table             RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  orderNumber       String
+  customerName      String          @default("")
+  notes             String          @default("")
+  status            String          @default("PENDING") // PENDING | PREPARING | READY | SERVED | CANCELLED
+  paymentMethod     String          @default("NONE") // NONE | UPI | CASH
+  paymentStatus     String          @default("UNPAID") // UNPAID | CASH_REQUESTED | UPI_CLAIMED | PAID
+  upiRef            String          @default("")
+  customerTokenHash String?
+  rating            Int?
+  feedbackTags      String          @default("")
+  feedbackNote      String          @default("")
+  subtotal          Float
+  gstAmount         Float
+  totalAmount       Float
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   items  OrderItem[]
   alerts TableAlert[]
 }
 
 model OrderItem {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   orderId    String
-  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   menuItemId String?
   name       String
   price      Float
   quantity   Int
-  dietType   String @default("VEG")
+  dietType   String  @default("VEG")
 }
 
 model TableAlert {
@@ -136,9 +144,43 @@ model TableAlert {
   table        RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
   orderId      String?
   order        Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  type         String          // CALL_WAITER | CASH_PAYMENT | UPI_VERIFICATION | ASK_BILL
+  type         String          // CALL_WAITER | CASH_PAYMENT | UPI_VERIFICATION | ASK_BILL | LOW_RATING
   message      String
   status       String          @default("OPEN") // OPEN | RESOLVED
   createdAt    DateTime        @default(now())
   resolvedAt   DateTime?
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  restaurantId String?
+  actorUserId  String?
+  action       String
+  entityType   String
+  entityId     String?
+  metadata     String   @default("{}")
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+
+  @@index([restaurantId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+}
+
+model Subscription {
+  id                String     @id @default(cuid())
+  restaurantId      String     @unique
+  planName          String     @default("STARTER")
+  status            String     @default("TRIAL")
+  startsAt          DateTime   @default(now())
+  endsAt            DateTime?
+  maxTables         Int        @default(5)
+  maxMenuItems      Int        @default(50)
+  maxStaff          Int        @default(2)
+  monthlyPricePaise Int        @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  restaurant        Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([status, endsAt])
 }

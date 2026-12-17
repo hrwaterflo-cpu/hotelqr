@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "bootstrap:admin": "node scripts/create-superadmin.cjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

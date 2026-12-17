@@ -26,6 +26,9 @@ export async function GET(
       customQrDataUrl: true,
       paymentMode: true,
       cashEnabled: true,
+      flashDealActive: true,
+      flashDealText: true,
+      googleReviewUrl: true,
       isActive: true,
     },
   });
@@ -68,7 +71,11 @@ export async function GET(
     }),
     prisma.menuItem.findMany({
       where: { restaurantId: restaurant.id },
-      orderBy: [{ isBestseller: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+      orderBy: [
+        { isBestseller: "desc" },
+        { sortOrder: "asc" },
+        { createdAt: "asc" },
+      ],
       select: {
         id: true,
         categoryId: true,
