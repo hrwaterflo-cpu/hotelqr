@@ -71,6 +71,22 @@ export async function PATCH(
     data.paymentMethod = body.paymentMethod;
   }
 
+  if (typeof body.discountAmount === "number" && body.discountAmount >= 0) {
+    const gross = existing.subtotal + existing.gstAmount;
+    const discountAmount = Math.min(
+      gross,
+      Math.round(body.discountAmount * 100) / 100
+    );
+    data.discountAmount = discountAmount;
+    data.totalAmount = Math.max(
+      0,
+      Math.round((gross - discountAmount) * 100) / 100
+    );
+    if (typeof body.discountNote === "string") {
+      data.discountNote = body.discountNote.trim().slice(0, 80);
+    }
+  }
+
   if (Object.keys(data).length === 0) {
     return NextResponse.json({ error: "No valid changes supplied." }, { status: 400 });
   }

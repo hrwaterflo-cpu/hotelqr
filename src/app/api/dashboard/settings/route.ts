@@ -69,6 +69,23 @@ export async function PATCH(request: Request) {
   if (typeof body.isAcceptingOrders === "boolean") {
     data.isAcceptingOrders = body.isAcceptingOrders;
   }
+  if (typeof body.kitchenPin === "string") {
+    const pin = body.kitchenPin.trim();
+    if (pin && !/^[0-9]{4,8}$/.test(pin)) {
+      return NextResponse.json({ error: "Kitchen PIN must be 4 to 8 digits." }, { status: 400 });
+    }
+    data.kitchenPin = pin;
+  }
+  if (typeof body.tablePinEnabled === "boolean") {
+    data.tablePinEnabled = body.tablePinEnabled;
+  }
+  if (typeof body.tablePin === "string") {
+    const tpin = body.tablePin.trim();
+    if (tpin && !/^[0-9]{4,6}$/.test(tpin)) {
+      return NextResponse.json({ error: "Table PIN must be 4 to 6 digits." }, { status: 400 });
+    }
+    data.tablePin = tpin;
+  }
   if (typeof body.flashDealActive === "boolean") {
     data.flashDealActive = body.flashDealActive;
   }

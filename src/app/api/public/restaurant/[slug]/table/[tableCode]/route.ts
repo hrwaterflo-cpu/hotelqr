@@ -27,6 +27,7 @@ export async function GET(
       paymentMode: true,
       cashEnabled: true,
       isAcceptingOrders: true,
+      tablePinEnabled: true,
       flashDealActive: true,
       flashDealText: true,
       googleReviewUrl: true,

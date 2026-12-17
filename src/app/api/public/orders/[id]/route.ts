@@ -10,6 +10,7 @@ async function authorizedOrder(id: string, request: Request) {
     where: { id },
     include: {
       table: { select: { id: true, name: true, code: true } },
+      restaurant: { select: { gstPercent: true, isAcceptingOrders: true, isActive: true } },
       items: true,
     },
   });
@@ -32,7 +33,7 @@ export async function GET(
     );
   }
   return NextResponse.json({
-    order: { ...order, customerTokenHash: undefined },
+    order: { ...order, customerTokenHash: undefined, restaurant: undefined },
   });
 }
 
@@ -92,6 +93,114 @@ export async function PATCH(
           },
         });
       }
+      return next;
+    });
+
+    return NextResponse.json({
+      order: { ...updated, customerTokenHash: undefined },
+    });
+  }
+
+  if (action === "ADD_ITEMS") {
+    if (order.status === "CANCELLED" || order.paymentStatus === "PAID") {
+      return NextResponse.json(
+        { error: "Cannot add items to a closed or paid bill." },
+        { status: 409 }
+      );
+    }
+    if (!order.restaurant.isActive || !order.restaurant.isAcceptingOrders) {
+      return NextResponse.json(
+        { error: "Kitchen is currently paused." },
+        { status: 403 }
+      );
+    }
+
+    const rawItems = Array.isArray(body?.items) ? body.items : [];
+    if (rawItems.length === 0 || rawItems.length > 30) {
+      return NextResponse.json(
+        { error: "Select at least one dish to add." },
+        { status: 400 }
+      );
+    }
+
+    const qtyById = new Map<string, number>();
+    for (const entry of rawItems) {
+      const itemId = String((entry as { menuItemId?: string })?.menuItemId || "");
+      const qty = Math.floor(Number((entry as { quantity?: number })?.quantity) || 0);
+      if (!itemId || qty < 1 || qty > 20) {
+        return NextResponse.json({ error: "Invalid quantity." }, { status: 400 });
+      }
+      qtyById.set(itemId, Math.min(20, (qtyById.get(itemId) || 0) + qty));
+    }
+
+    const requestedIds = Array.from(qtyById.keys());
+    const dbItems = await prisma.menuItem.findMany({
+      where: {
+        restaurantId: order.restaurantId,
+        id: { in: requestedIds },
+        isAvailable: true,
+      },
+    });
+    if (dbItems.length !== requestedIds.length) {
+      return NextResponse.json(
+        { error: "Some items are currently unavailable." },
+        { status: 400 }
+      );
+    }
+
+    let addedSubtotal = 0;
+    const summaryLabels: string[] = [];
+    const newItemsData = dbItems.map((it) => {
+      const q = qtyById.get(it.id) || 1;
+      addedSubtotal += it.price * q;
+      summaryLabels.push(`${q}x ${it.name}`);
+      return {
+        orderId: order.id,
+        menuItemId: it.id,
+        name: it.name,
+        price: it.price,
+        quantity: q,
+        dietType: it.dietType,
+      };
+    });
+
+    const newSubtotal = order.subtotal + addedSubtotal;
+    const newGst =
+      Math.round(newSubtotal * (order.restaurant.gstPercent / 100) * 100) / 100;
+    const newTotal = Math.max(
+      0,
+      Math.round((newSubtotal + newGst - order.discountAmount) * 100) / 100
+    );
+    const nextKitchenStatus =
+      order.status === "READY" || order.status === "SERVED"
+        ? "PREPARING"
+        : order.status;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.orderItem.createMany({ data: newItemsData });
+      const next = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          subtotal: newSubtotal,
+          gstAmount: newGst,
+          totalAmount: newTotal,
+          status: nextKitchenStatus,
+          notes: body.notes
+            ? `${order.notes ? `${order.notes} | ` : ""}Add-on: ${String(body.notes).trim().slice(0, 200)}`
+            : order.notes,
+        },
+        include: { table: { select: { name: true, code: true } }, items: true },
+      });
+
+      await tx.tableAlert.create({
+        data: {
+          restaurantId: order.restaurantId,
+          tableId: order.tableId,
+          orderId: order.id,
+          type: "CALL_WAITER",
+          message: `ADD-ON on ${order.table.name} (${order.orderNumber}): +${summaryLabels.join(", ")}`,
+        },
+      });
       return next;
     });
 

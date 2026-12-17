@@ -41,6 +41,7 @@ interface RestaurantData {
   paymentMode: "BOTH" | "UPI_ID" | "CUSTOM_QR" | "CASH_ONLY";
   cashEnabled: boolean;
   isAcceptingOrders: boolean;
+  tablePinEnabled?: boolean;
   flashDealActive: boolean;
   flashDealText: string;
   googleReviewUrl: string;
@@ -82,6 +83,8 @@ interface ActiveOrderData {
   rating: number | null;
   feedbackTags: string;
   feedbackNote: string;
+  discountAmount?: number;
+  discountNote?: string;
   subtotal: number;
   gstAmount: number;
   totalAmount: number;
@@ -128,6 +131,7 @@ export function CustomerTableClient({
   const [customerName, setCustomerName] = useState("");
   const [notes, setNotes] = useState("");
   const [placingOrder, setPlacingOrder] = useState(false);
+  const [tablePin, setTablePin] = useState("");
 
   // Active order + security token + payment state
   const [activeOrder, setActiveOrder] = useState<ActiveOrderData | null>(null);
@@ -280,10 +284,47 @@ export function CustomerTableClient({
     : 0;
   const grandTotal = Math.round((subtotal + gstAmount) * 100) / 100;
 
-  async function handlePlaceOrder() {
+  const canAddToRunning = Boolean(
+    activeOrder &&
+      orderToken &&
+      activeOrder.paymentStatus === "UNPAID" &&
+      activeOrder.status !== "CANCELLED"
+  );
+
+  async function handlePlaceOrder(forceSeparate = false) {
     if (!restaurant || !table || cartEntries.length === 0) return;
     setPlacingOrder(true);
     try {
+      if (canAddToRunning && !forceSeparate && activeOrder) {
+        const res = await fetch(`/api/public/orders/${activeOrder.id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "x-order-token": orderToken,
+          },
+          body: JSON.stringify({
+            action: "ADD_ITEMS",
+            notes,
+            items: cartEntries.map((e) => ({
+              menuItemId: e.item.id,
+              quantity: e.qty,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || "Could not add items.");
+          return;
+        }
+        setActiveOrder(data.order);
+        setCart({});
+        setNotes("");
+        setShowCart(false);
+        setShowOrderTracker(true);
+        showToast(`Added to running order ${data.order.orderNumber}!`);
+        return;
+      }
+
       const res = await fetch("/api/public/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -292,6 +333,7 @@ export function CustomerTableClient({
           tableCode: table.code,
           customerName,
           notes,
+          tablePin,
           items: cartEntries.map((e) => ({
             menuItemId: e.item.id,
             quantity: e.qty,
@@ -338,6 +380,9 @@ export function CustomerTableClient({
         CALL_WAITER: "Waiter notified! Someone will be at your table shortly.",
       };
       showToast(msgMap[type] || "Request sent to staff!");
+    } else {
+      const errData = await res.json().catch(() => null);
+      showToast(errData?.error || "Request already sent! Wait a few seconds.");
     }
   }
 
@@ -691,6 +736,17 @@ export function CustomerTableClient({
                     <div className="flex justify-between">
                       <span>GST ({restaurant.gstPercent}%)</span>
                       <span>{formatINR(activeOrder.gstAmount)}</span>
+                    </div>
+                  )}
+                  {(activeOrder.discountAmount || 0) > 0 && (
+                    <div className="flex justify-between font-bold text-emerald-700">
+                      <span>
+                        Discount
+                        {activeOrder.discountNote
+                          ? ` (${activeOrder.discountNote})`
+                          : ""}
+                      </span>
+                      <span>-{formatINR(activeOrder.discountAmount || 0)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-base font-extrabold text-stone-900">
@@ -1372,16 +1428,45 @@ export function CustomerTableClient({
                 </div>
               </div>
 
+              {restaurant.tablePinEnabled && !canAddToRunning && (
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                  <label className="mb-1 block text-xs font-bold text-amber-950">
+                    Enter Dine-In Table PIN *
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={tablePin}
+                    onChange={(e) => setTablePin(e.target.value)}
+                    placeholder="Ask waiter for 4-digit table code"
+                    className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-emerald-700"
+                  />
+                </div>
+              )}
+
               <button
-                onClick={handlePlaceOrder}
+                onClick={() => handlePlaceOrder(false)}
                 disabled={placingOrder}
                 className="mt-4 w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:opacity-60"
                 style={{ backgroundColor: accent }}
               >
                 {placingOrder
                   ? "Sending Order to Kitchen..."
+                  : canAddToRunning && activeOrder
+                  ? `Add to Running Order (${activeOrder.orderNumber}) · +${formatINR(grandTotal)}`
                   : `Place Order (${formatINR(grandTotal)})`}
               </button>
+
+              {canAddToRunning && (
+                <button
+                  type="button"
+                  disabled={placingOrder}
+                  onClick={() => handlePlaceOrder(true)}
+                  className="mt-2 w-full rounded-xl border border-stone-200 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100"
+                >
+                  Or Start a Separate New Bill
+                </button>
+              )}
               <p className="mt-2 text-center text-[11px] text-stone-500">
                 Pay directly via UPI (full or split bill) or Cash after
                 ordering.

@@ -10,15 +10,20 @@ import {
   CheckCircle2,
   ChefHat,
   Clock,
+  ExternalLink,
   Flame,
   IndianRupee,
   LayoutGrid,
+  Minus,
+  Percent,
+  Plus,
   Printer,
   QrCode,
   RefreshCw,
   Star,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { formatINR } from "@/lib/format";
 import { playKitchenBell } from "@/lib/sound";
@@ -41,6 +46,8 @@ interface OrderRow {
   paymentStatus: string;
   upiRef: string;
   rating: number | null;
+  discountAmount: number;
+  discountNote: string;
   subtotal: number;
   gstAmount: number;
   totalAmount: number;
@@ -77,6 +84,14 @@ interface FeedbackRow {
   table: { name: string };
 }
 
+interface MenuItemOption {
+  id: string;
+  name: string;
+  price: number;
+  dietType: string;
+  isAvailable: boolean;
+}
+
 interface DashboardStats {
   todayOrdersCount: number;
   todayRevenue: number;
@@ -98,8 +113,10 @@ export function LiveOrdersBoard() {
   const [floorTables, setFloorTables] = useState<FloorTableRow[]>([]);
   const [recentFeedback, setRecentFeedback] = useState<FeedbackRow[]>([]);
   const [restaurantSlug, setRestaurantSlug] = useState<string>("");
+  const [gstPercent, setGstPercent] = useState<number>(5);
   const [flashDealActive, setFlashDealActive] = useState(false);
   const [flashDealText, setFlashDealText] = useState("");
+  const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
   const [stats, setStats] = useState<DashboardStats>({
     todayOrdersCount: 0,
     todayRevenue: 0,
@@ -116,7 +133,24 @@ export function LiveOrdersBoard() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [savingDeal, setSavingDeal] = useState(false);
-  const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
+
+  // Manual Counter Order Modal
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [menuItems, setMenuItems] = useState<MenuItemOption[]>([]);
+  const [manualTableId, setManualTableId] = useState("");
+  const [manualCart, setManualCart] = useState<Record<string, number>>({});
+  const [manualCustomerName, setManualCustomerName] = useState("");
+  const [manualNotes, setManualNotes] = useState("");
+  const [manualPayment, setManualPayment] = useState<
+    "UNPAID" | "PAID_CASH" | "PAID_UPI"
+  >("UNPAID");
+  const [manualSearch, setManualSearch] = useState("");
+  const [creatingManual, setCreatingManual] = useState(false);
+
+  // Discount Modal
+  const [discountOrder, setDiscountOrder] = useState<OrderRow | null>(null);
+  const [discountAmountInput, setDiscountAmountInput] = useState("");
+  const [discountNoteInput, setDiscountNoteInput] = useState("");
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const knownAlertIdsRef = useRef<Set<string> | null>(null);
@@ -149,9 +183,17 @@ export function LiveOrdersBoard() {
       setAlerts(incomingAlerts);
       setFloorTables(data.floorTables || []);
       setRecentFeedback(data.recentFeedback || []);
+      if (!manualTableId && data.floorTables?.length > 0) {
+        setManualTableId(data.floorTables[0].id);
+      }
       if (data.restaurant) {
-        setIsAcceptingOrders(Boolean(data.restaurant.isAcceptingOrders));
         setRestaurantSlug(data.restaurant.slug || "");
+        setGstPercent(
+          typeof data.restaurant.gstPercent === "number"
+            ? data.restaurant.gstPercent
+            : 5
+        );
+        setIsAcceptingOrders(Boolean(data.restaurant.isAcceptingOrders));
         setFlashDealActive((prev) =>
           loading ? Boolean(data.restaurant.flashDealActive) : prev
         );
@@ -170,7 +212,7 @@ export function LiveOrdersBoard() {
     } finally {
       setLoading(false);
     }
-  }, [soundEnabled, loading]);
+  }, [soundEnabled, loading, manualTableId]);
 
   useEffect(() => {
     fetchLive();
@@ -178,9 +220,69 @@ export function LiveOrdersBoard() {
     return () => clearInterval(timer);
   }, [fetchLive]);
 
+  async function openManualOrderModal() {
+    setShowManualModal(true);
+    setManualCart({});
+    setManualCustomerName("");
+    setManualNotes("");
+    setManualPayment("UNPAID");
+    if (menuItems.length === 0) {
+      const res = await fetch("/api/dashboard/menu", { cache: "no-store" });
+      if (res.ok) {
+        const d = await res.json();
+        setMenuItems(d.items || []);
+      }
+    }
+  }
+
+  async function submitManualOrder(e: React.FormEvent) {
+    e.preventDefault();
+    const entries = Object.entries(manualCart).filter(([, q]) => q > 0);
+    if (!manualTableId || entries.length === 0) return;
+    setCreatingManual(true);
+    try {
+      const res = await fetch("/api/dashboard/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tableId: manualTableId,
+          customerName: manualCustomerName,
+          notes: manualNotes,
+          paymentStatus: manualPayment,
+          items: entries.map(([menuItemId, quantity]) => ({
+            menuItemId,
+            quantity,
+          })),
+        }),
+      });
+      if (res.ok) {
+        setShowManualModal(false);
+        await fetchLive();
+      }
+    } finally {
+      setCreatingManual(false);
+    }
+  }
+
+  async function applyDiscount(e: React.FormEvent) {
+    e.preventDefault();
+    if (!discountOrder) return;
+    const amt = Math.max(0, Number(discountAmountInput) || 0);
+    await fetch(`/api/dashboard/orders/${discountOrder.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        discountAmount: amt,
+        discountNote: discountNoteInput || "Counter Discount",
+      }),
+    });
+    setDiscountOrder(null);
+    await fetchLive();
+  }
+
   async function updateOrder(
     orderId: string,
-    payload: Record<string, string>
+    payload: Record<string, string | number>
   ) {
     await fetch(`/api/dashboard/orders/${orderId}`, {
       method: "PATCH",
@@ -235,6 +337,10 @@ export function LiveOrdersBoard() {
           `<tr><td style="padding:4px 0">${i.quantity}x ${i.name}</td><td style="text-align:right">₹${(i.price * i.quantity).toFixed(0)}</td></tr>`
       )
       .join("");
+    const discountHtml =
+      order.discountAmount > 0
+        ? `<div style="display:flex;justify-content:space-between;font-size:13px;color:#065f46"><span>Discount${order.discountNote ? ` (${order.discountNote})` : ""}</span><span>-₹${order.discountAmount.toFixed(2)}</span></div>`
+        : "";
 
     win.document.write(`
       <html><body style="font-family:monospace;padding:16px;max-width:300px;margin:auto">
@@ -245,6 +351,7 @@ export function LiveOrdersBoard() {
         <hr/>
         <div style="display:flex;justify-content:space-between;font-size:13px"><span>Subtotal</span><span>₹${order.subtotal.toFixed(2)}</span></div>
         <div style="display:flex;justify-content:space-between;font-size:13px"><span>GST</span><span>₹${order.gstAmount.toFixed(2)}</span></div>
+        ${discountHtml}
         <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:15px;margin-top:6px"><span>Total</span><span>₹${order.totalAmount.toFixed(2)}</span></div>
         <p style="margin-top:10px;font-size:12px">Payment: ${order.paymentStatus} (${order.paymentMethod})</p>
         <script>window.print();</script>
@@ -281,6 +388,13 @@ export function LiveOrdersBoard() {
       ? Math.round((stats.upiRevenue / stats.todayRevenue) * 100)
       : 0;
 
+  const manualSubtotal = Object.entries(manualCart).reduce((s, [id, q]) => {
+    const it = menuItems.find((m) => m.id === id);
+    return s + (it ? it.price * q : 0);
+  }, 0);
+  const manualTotal =
+    Math.round(manualSubtotal * (1 + gstPercent / 100) * 100) / 100;
+
   const statusBadgeClass = (status: string) => {
     switch (status) {
       case "PENDING":
@@ -315,6 +429,14 @@ export function LiveOrdersBoard() {
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            onClick={openManualOrderModal}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-900"
+          >
+            <Plus className="h-3.5 w-3.5 text-amber-300" />
+            New Table Order
+          </button>
+
+          <button
             onClick={toggleKitchenOpen}
             className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
               isAcceptingOrders
@@ -322,9 +444,25 @@ export function LiveOrdersBoard() {
                 : "border-red-300 bg-red-50 text-red-800 hover:bg-red-100"
             }`}
           >
-            <span className={`h-2 w-2 rounded-full ${isAcceptingOrders ? "bg-emerald-600" : "bg-red-600"}`} />
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isAcceptingOrders ? "bg-emerald-600" : "bg-red-600"
+              }`}
+            />
             {isAcceptingOrders ? "Kitchen OPEN" : "Kitchen PAUSED"}
           </button>
+
+          {restaurantSlug && (
+            <Link
+              href={`/kds/${restaurantSlug}`}
+              target="_blank"
+              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
+              title="Open PIN-protected Kitchen Staff Screen"
+            >
+              Staff KDS
+              <ExternalLink className="h-3 w-3 text-emerald-700" />
+            </Link>
+          )}
 
           {/* Counter vs KDS Mode Switch */}
           <div className="flex rounded-xl border border-stone-200 bg-white p-1">
@@ -376,7 +514,6 @@ export function LiveOrdersBoard() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-100"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Sync
           </button>
         </div>
       </div>
@@ -441,7 +578,7 @@ export function LiveOrdersBoard() {
                               alert.type === "CASH_PAYMENT" ? "CASH" : "UPI",
                           })
                         }
-                        className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                        className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800"
                       >
                         {alert.type === "CASH_PAYMENT"
                           ? "Cash Collected"
@@ -464,10 +601,10 @@ export function LiveOrdersBoard() {
       {viewMode === "COUNTER" && (
         <>
           {/* Live Flash Deal Broadcaster */}
-          <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50/60 to-white p-4">
+          <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-emerald-50/40 to-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-emerald-950">
                   <Flame className="h-4 w-4" />
                 </span>
                 <div>
@@ -485,8 +622,8 @@ export function LiveOrdersBoard() {
                   type="text"
                   value={flashDealText}
                   onChange={(e) => setFlashDealText(e.target.value)}
-                  placeholder="e.g. Happy Hour: Free Gulab Jamun on ₹599+!"
-                  className="min-w-[200px] flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-orange-500"
+                  placeholder="e.g. Royal Offer: Free Masala Chaas on ₹499+!"
+                  className="min-w-[200px] flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-emerald-700"
                 />
                 <button
                   type="button"
@@ -494,8 +631,8 @@ export function LiveOrdersBoard() {
                   onClick={() => saveFlashDeal(!flashDealActive)}
                   className={`rounded-xl px-3.5 py-2 text-xs font-bold text-white shadow-2xs ${
                     flashDealActive
-                      ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-zinc-900 hover:bg-zinc-800"
+                      ? "bg-emerald-700 hover:bg-emerald-800"
+                      : "bg-emerald-950 hover:bg-emerald-900"
                   }`}
                 >
                   {flashDealActive ? "Deal LIVE (Click to Pause)" : "Launch Deal"}
@@ -529,7 +666,7 @@ export function LiveOrdersBoard() {
               <div className="mt-3">
                 <div className="h-2 w-full overflow-hidden rounded-full bg-amber-100">
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    className="h-full rounded-full bg-emerald-600 transition-all"
                     style={{ width: `${upiPercent}%` }}
                   />
                 </div>
@@ -541,7 +678,7 @@ export function LiveOrdersBoard() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-900 to-emerald-950 text-white p-4 shadow-2xs">
+            <div className="rounded-2xl border border-emerald-800 bg-gradient-to-br from-emerald-900 to-emerald-950 p-4 text-white shadow-2xs">
               <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 Kitchen Queue
               </p>
@@ -673,8 +810,8 @@ export function LiveOrdersBoard() {
               : "No orders in this queue right now"}
           </p>
           <p className="mt-1 text-sm text-stone-500">
-            Scan any table QR code and place an order — it appears here
-            immediately with a bell chime.
+            Orders from Table QR scans or &ldquo;New Table Order&rdquo; appear
+            here immediately.
           </p>
         </div>
       ) : (
@@ -688,7 +825,7 @@ export function LiveOrdersBoard() {
                   order.paymentStatus === "CASH_REQUESTED"
                     ? "border-amber-400 ring-2 ring-amber-400/25"
                     : order.paymentStatus === "UPI_CLAIMED"
-                    ? "border-emerald-400 ring-2 ring-emerald-400/25"
+                    ? "border-emerald-500 ring-2 ring-emerald-500/25"
                     : "border-stone-200"
                 }`}
               >
@@ -697,7 +834,7 @@ export function LiveOrdersBoard() {
                   <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-extrabold text-white">
+                        <span className="rounded-lg bg-emerald-900 px-2.5 py-1 text-xs font-extrabold text-white">
                           {order.table.name}
                         </span>
                         <span className="font-mono text-xs font-bold text-stone-500">
@@ -775,14 +912,24 @@ export function LiveOrdersBoard() {
                     </div>
                   )}
 
-                  {/* Totals + Payment Status */}
+                  {/* Totals + Discount + Payment Status */}
                   {viewMode === "COUNTER" && (
                     <div className="mt-4 rounded-xl bg-stone-50 p-3">
                       <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>
-                          Sub {formatINR(order.subtotal)} + GST{" "}
-                          {formatINR(order.gstAmount)}
-                        </span>
+                        <div>
+                          <span>
+                            Sub {formatINR(order.subtotal)} + GST{" "}
+                            {formatINR(order.gstAmount)}
+                          </span>
+                          {order.discountAmount > 0 && (
+                            <p className="font-bold text-emerald-700">
+                              Discount: -{formatINR(order.discountAmount)}
+                              {order.discountNote
+                                ? ` (${order.discountNote})`
+                                : ""}
+                            </p>
+                          )}
+                        </div>
                         <span className="text-base font-extrabold text-stone-900">
                           {formatINR(order.totalAmount)}
                         </span>
@@ -811,7 +958,20 @@ export function LiveOrdersBoard() {
                         </span>
 
                         {order.paymentStatus !== "PAID" && (
-                          <div className="flex gap-1.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              onClick={() => {
+                                setDiscountOrder(order);
+                                setDiscountAmountInput(
+                                  String(order.discountAmount || "")
+                                );
+                                setDiscountNoteInput(order.discountNote || "");
+                              }}
+                              className="inline-flex items-center gap-0.5 rounded-lg border border-stone-300 bg-white px-2 py-1 text-[11px] font-bold text-stone-700 hover:bg-stone-100"
+                            >
+                              <Percent className="h-3 w-3" />
+                              Disc
+                            </button>
                             <button
                               onClick={() =>
                                 updateOrder(order.id, {
@@ -819,7 +979,7 @@ export function LiveOrdersBoard() {
                                   paymentMethod: "CASH",
                                 })
                               }
-                              className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-zinc-800"
+                              className="rounded-lg bg-emerald-950 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-900"
                             >
                               Paid Cash
                             </button>
@@ -830,7 +990,7 @@ export function LiveOrdersBoard() {
                                   paymentMethod: "UPI",
                                 })
                               }
-                              className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                              className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800"
                             >
                               Paid UPI
                             </button>
@@ -859,7 +1019,7 @@ export function LiveOrdersBoard() {
                         onClick={() =>
                           updateOrder(order.id, { status: "READY" })
                         }
-                        className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                        className="flex-1 rounded-xl bg-emerald-700 py-2.5 text-xs font-bold text-white hover:bg-emerald-800"
                       >
                         Mark Ready
                       </button>
@@ -869,7 +1029,7 @@ export function LiveOrdersBoard() {
                         onClick={() =>
                           updateOrder(order.id, { status: "SERVED" })
                         }
-                        className="flex-1 rounded-xl bg-zinc-900 py-2.5 text-xs font-bold text-white hover:bg-zinc-800"
+                        className="flex-1 rounded-xl bg-emerald-950 py-2.5 text-xs font-bold text-white hover:bg-emerald-900"
                       >
                         <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />
                         Mark Served
@@ -920,10 +1080,252 @@ export function LiveOrdersBoard() {
                   </p>
                 )}
                 {fb.feedbackNote && (
-                  <p className="mt-1 text-stone-600">&ldquo;{fb.feedbackNote}&rdquo;</p>
+                  <p className="mt-1 text-stone-600">
+                    &ldquo;{fb.feedbackNote}&rdquo;
+                  </p>
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Manual Counter / Walk-in Order Modal */}
+      {showManualModal && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4">
+          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-stone-900">
+                  New Counter / Walk-in Table Order
+                </h3>
+                <p className="text-xs text-stone-500">
+                  For guests who order directly with a waiter instead of
+                  scanning QR
+                </p>
+              </div>
+              <button
+                onClick={() => setShowManualModal(false)}
+                className="rounded-full bg-stone-100 p-2 text-stone-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={submitManualOrder} className="mt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-stone-600">
+                    Select Table *
+                  </label>
+                  <select
+                    value={manualTableId}
+                    onChange={(e) => setManualTableId(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-700"
+                  >
+                    {floorTables.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-stone-600">
+                    Guest Name
+                  </label>
+                  <input
+                    type="text"
+                    value={manualCustomerName}
+                    onChange={(e) => setManualCustomerName(e.target.value)}
+                    placeholder="Walk-in Guest"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <input
+                  type="text"
+                  value={manualSearch}
+                  onChange={(e) => setManualSearch(e.target.value)}
+                  placeholder="Search dish to add..."
+                  className="mb-2 w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm outline-none focus:border-emerald-700"
+                />
+                <div className="max-h-56 space-y-2 overflow-y-auto rounded-2xl border border-stone-200 p-2.5">
+                  {menuItems
+                    .filter((m) =>
+                      m.name.toLowerCase().includes(manualSearch.toLowerCase())
+                    )
+                    .map((m) => {
+                      const q = manualCart[m.id] || 0;
+                      return (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <p className="font-bold text-stone-900">{m.name}</p>
+                            <p className="text-stone-500">{formatINR(m.price)}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setManualCart((p) => ({
+                                  ...p,
+                                  [m.id]: Math.max(0, (p[m.id] || 0) - 1),
+                                }))
+                              }
+                              className="rounded-lg border border-stone-300 bg-white p-1"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="w-5 text-center font-bold">{q}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setManualCart((p) => ({
+                                  ...p,
+                                  [m.id]: (p[m.id] || 0) + 1,
+                                }))
+                              }
+                              className="rounded-lg bg-emerald-800 p-1 text-white"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={manualNotes}
+                  onChange={(e) => setManualNotes(e.target.value)}
+                  placeholder="Kitchen note (optional)"
+                  className="rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700"
+                />
+                <select
+                  value={manualPayment}
+                  onChange={(e) =>
+                    setManualPayment(
+                      e.target.value as "UNPAID" | "PAID_CASH" | "PAID_UPI"
+                    )
+                  }
+                  className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-700"
+                >
+                  <option value="UNPAID">Pay Later (Unpaid)</option>
+                  <option value="PAID_CASH">Mark Paid (Cash)</option>
+                  <option value="PAID_UPI">Mark Paid (UPI)</option>
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3 text-sm font-extrabold text-emerald-950">
+                <span>Estimated Total (incl. {gstPercent}% GST)</span>
+                <span>{formatINR(manualTotal)}</span>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowManualModal(false)}
+                  className="rounded-xl border border-stone-300 px-4 py-2 text-xs font-bold text-stone-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingManual || manualSubtotal === 0}
+                  className="rounded-xl bg-emerald-800 px-5 py-2 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-50"
+                >
+                  {creatingManual ? "Creating..." : "Send to Kitchen"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bill Discount Modal */}
+      {discountOrder && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl">
+            <h3 className="text-base font-extrabold text-stone-900">
+              Apply Discount — {discountOrder.orderNumber}
+            </h3>
+            <p className="mt-1 text-xs text-stone-500">
+              Gross Bill:{" "}
+              {formatINR(discountOrder.subtotal + discountOrder.gstAmount)}
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                {
+                  label: "5% Off",
+                  val: Math.round(
+                    (discountOrder.subtotal + discountOrder.gstAmount) * 0.05
+                  ),
+                },
+                {
+                  label: "10% Off",
+                  val: Math.round(
+                    (discountOrder.subtotal + discountOrder.gstAmount) * 0.1
+                  ),
+                },
+                { label: "₹50 Off", val: 50 },
+                { label: "₹100 Off", val: 100 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => {
+                    setDiscountAmountInput(String(preset.val));
+                    setDiscountNoteInput(preset.label);
+                  }}
+                  className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={applyDiscount} className="mt-4 space-y-3">
+              <input
+                type="number"
+                min={0}
+                step="1"
+                value={discountAmountInput}
+                onChange={(e) => setDiscountAmountInput(e.target.value)}
+                placeholder="Discount Amount (₹)"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
+              />
+              <input
+                type="text"
+                value={discountNoteInput}
+                onChange={(e) => setDiscountNoteInput(e.target.value)}
+                placeholder="Reason (e.g. Regular Guest / Promo)"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
+              />
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDiscountOrder(null)}
+                  className="rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-bold text-stone-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+                >
+                  Apply Discount
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -39,6 +39,9 @@ model Restaurant {
   flashDealActive Boolean           @default(false)
   flashDealText   String            @default("")
   googleReviewUrl String            @default("")
+  kitchenPin        String            @default("1234")
+  tablePinEnabled   Boolean           @default(false)
+  tablePin          String            @default("")
   planName        String            @default("PRO")
   isActive        Boolean           @default(true)
   createdAt       DateTime          @default(now())
@@ -118,6 +121,8 @@ model Order {
   rating            Int?
   feedbackTags      String          @default("")
   feedbackNote      String          @default("")
+  discountAmount    Float           @default(0)
+  discountNote      String          @default("")
   subtotal          Float
   gstAmount         Float
   totalAmount       Float

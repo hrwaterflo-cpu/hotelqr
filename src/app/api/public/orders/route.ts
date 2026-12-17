@@ -35,10 +35,27 @@ export async function POST(request: Request) {
 
     const restaurant = await prisma.restaurant.findUnique({
       where: { slug },
-      select: { id: true, isActive: true, isAcceptingOrders: true, gstPercent: true },
+      select: { id: true, isActive: true, isAcceptingOrders: true, gstPercent: true, tablePinEnabled: true, tablePin: true },
     });
 
     if (!restaurant || !restaurant.isActive || !restaurant.isAcceptingOrders) {
+      return NextResponse.json(
+        { error: "Restaurant is not accepting orders right now." },
+        { status: 403 }
+      );
+    }
+
+    if (restaurant.tablePinEnabled && restaurant.tablePin) {
+      const providedPin = String(body?.tablePin || "").trim();
+      if (providedPin !== restaurant.tablePin) {
+        return NextResponse.json(
+          { error: "Invalid Table PIN. Ask your waiter for the 4-digit table code." },
+          { status: 403 }
+        );
+      }
+    }
+
+    if (false) {
       return NextResponse.json(
         { error: "Restaurant is not accepting orders right now." },
         { status: 403 }

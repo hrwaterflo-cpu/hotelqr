@@ -43,6 +43,10 @@ export function SettingsClient() {
   const [flashDealActive, setFlashDealActive] = useState(false);
   const [flashDealText, setFlashDealText] = useState("");
   const [googleReviewUrl, setGoogleReviewUrl] = useState("");
+  const [slug, setSlug] = useState("");
+  const [kitchenPin, setKitchenPin] = useState("1234");
+  const [tablePinEnabled, setTablePinEnabled] = useState(false);
+  const [tablePin, setTablePin] = useState("");
 
   useEffect(() => {
     fetch("/api/dashboard/settings", { cache: "no-store" })
@@ -66,6 +70,10 @@ export function SettingsClient() {
         setFlashDealActive(Boolean(r.flashDealActive));
         setFlashDealText(r.flashDealText || "");
         setGoogleReviewUrl(r.googleReviewUrl || "");
+        setSlug(r.slug || "");
+        setKitchenPin(r.kitchenPin || "1234");
+        setTablePinEnabled(Boolean(r.tablePinEnabled));
+        setTablePin(r.tablePin || "");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -113,6 +121,9 @@ export function SettingsClient() {
           flashDealActive,
           flashDealText,
           googleReviewUrl,
+          kitchenPin,
+          tablePinEnabled,
+          tablePin,
         }),
       });
       const data = await res.json();
@@ -491,6 +502,73 @@ export function SettingsClient() {
               <p className="text-xs text-stone-500">
                 4–5 star ratings prompt guests to post on Google Maps. 1–3 star
                 ratings stay private &amp; alert your manager instead!
+              </p>
+            </div>
+          </div>
+        </div>
+        {/* Section 4: Staff KDS PIN & Anti-Prank Table PIN */}
+        <div className="space-y-4 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/60 to-white p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-base font-extrabold text-stone-900">
+                4. Staff Kitchen PIN &amp; Anti-Prank Table Protection
+              </h3>
+              <p className="text-xs text-stone-500">
+                Give kitchen cooks &amp; waiters a separate PIN screen without sharing your revenue or UPI settings.
+              </p>
+            </div>
+            {slug && (
+              <a
+                href={`/kds/${slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+              >
+                Open Staff KDS Screen (/kds/{slug})
+              </a>
+            )}
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
+              <label className="block text-sm font-bold text-stone-900">
+                Kitchen Staff PIN (4–8 digits)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={kitchenPin}
+                onChange={(e) => setKitchenPin(e.target.value.replace(/[^0-9]/g, "").slice(0, 8))}
+                placeholder="e.g. 1234"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 font-mono text-sm outline-none focus:border-emerald-700"
+              />
+              <p className="text-xs text-stone-500">
+                Staff visit <span className="font-mono">/kds/{slug || "your-slug"}</span> and enter this PIN to view &amp; advance orders only.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-stone-200 bg-white p-4 space-y-2">
+              <label className="flex cursor-pointer items-center justify-between">
+                <span className="text-sm font-bold text-stone-900">
+                  Require Dine-In Table PIN (Anti-Prank)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={tablePinEnabled}
+                  onChange={(e) => setTablePinEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded accent-emerald-700"
+                />
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={tablePin}
+                onChange={(e) => setTablePin(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+                placeholder="4-digit Table PIN (e.g. 2580)"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 font-mono text-sm outline-none focus:border-emerald-700"
+              />
+              <p className="text-xs text-stone-500">
+                When enabled, QR customers enter this PIN (printed on menu stand / told by waiter) before placing orders.
               </p>
             </div>
           </div>

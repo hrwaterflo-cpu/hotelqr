@@ -36,12 +36,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Table not found" }, { status: 404 });
   }
 
+  // Anti-spam 20-second cooldown for identical open table alerts
+  const cooldownCutoff = new Date(Date.now() - 20_000);
+  const mappedType = type === "ASK_BILL" ? "ASK_BILL" : "CALL_WAITER";
+  const recentSame = await prisma.tableAlert.findFirst({
+    where: {
+      restaurantId: restaurant.id,
+      tableId: table.id,
+      type: mappedType,
+      status: "OPEN",
+      createdAt: { gte: cooldownCutoff },
+    },
+  });
+  if (recentSame) {
+    return NextResponse.json(
+      { error: "Request already sent to staff! Please wait a few seconds." },
+      { status: 429 }
+    );
+  }
+
   const baseMessage = `${table.name} ${ALERT_LABELS[type]}`;
   const alert = await prisma.tableAlert.create({
     data: {
       restaurantId: restaurant.id,
       tableId: table.id,
-      type: type === "ASK_BILL" ? "ASK_BILL" : "CALL_WAITER",
+      type: mappedType,
       message: customNote ? `${baseMessage} Note: ${customNote}` : baseMessage,
     },
   });

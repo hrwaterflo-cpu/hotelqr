@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 
 export const SESSION_COOKIE_NAME = "restroqr_session";
+export const KDS_COOKIE_NAME = "restroqr_kds_session";
 
 function getSecretKey(): Uint8Array {
   const secret = process.env.AUTH_SECRET;
@@ -22,6 +23,12 @@ export interface SessionPayload {
   username: string;
   role: "SUPER_ADMIN" | "RESTAURANT_OWNER";
   restaurantId: string | null;
+}
+
+export interface KdsSessionPayload {
+  role: "STAFF_KDS";
+  restaurantId: string;
+  slug: string;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -43,6 +50,14 @@ export async function signSessionToken(payload: SessionPayload): Promise<string>
     .sign(getSecretKey());
 }
 
+export async function signKdsToken(payload: KdsSessionPayload): Promise<string> {
+  return new SignJWT({ ...payload })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime("24h")
+    .sign(getSecretKey());
+}
+
 export async function verifySessionToken(
   token: string
 ): Promise<SessionPayload | null> {
@@ -61,6 +76,28 @@ export async function verifySessionToken(
       role: payload.role,
       restaurantId:
         typeof payload.restaurantId === "string" ? payload.restaurantId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyKdsToken(
+  token: string
+): Promise<KdsSessionPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, getSecretKey());
+    if (
+      payload.role !== "STAFF_KDS" ||
+      typeof payload.restaurantId !== "string" ||
+      typeof payload.slug !== "string"
+    ) {
+      return null;
+    }
+    return {
+      role: "STAFF_KDS",
+      restaurantId: payload.restaurantId,
+      slug: payload.slug,
     };
   } catch {
     return null;
@@ -110,4 +147,18 @@ export async function requireRestaurantSession(): Promise<{
     return null;
   }
   return { session, restaurantId: user.restaurant.id };
+}
+
+export async function requireKdsSession(): Promise<KdsSessionPayload | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(KDS_COOKIE_NAME)?.value;
+  if (!token) return null;
+  const kds = await verifyKdsToken(token);
+  if (!kds) return null;
+  const r = await prisma.restaurant.findUnique({
+    where: { id: kds.restaurantId },
+    select: { isActive: true },
+  });
+  if (!r || !r.isActive) return null;
+  return kds;
 }
