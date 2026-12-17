@@ -26,6 +26,7 @@ export async function GET(
       customQrDataUrl: true,
       paymentMode: true,
       cashEnabled: true,
+      isAcceptingOrders: true,
       flashDealActive: true,
       flashDealText: true,
       googleReviewUrl: true,
@@ -86,6 +87,8 @@ export async function GET(
         imageDataUrl: true,
         isAvailable: true,
         isBestseller: true,
+        spiceLevel: true,
+        prepMinutes: true,
       },
     }),
   ]);

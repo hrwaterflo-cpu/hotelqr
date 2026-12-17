@@ -160,7 +160,7 @@ export function SettingsClient() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-orange-700 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Save All Settings"}
@@ -196,7 +196,7 @@ export function SettingsClient() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
             />
           </div>
 
@@ -208,7 +208,7 @@ export function SettingsClient() {
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
-              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
             />
           </div>
 
@@ -221,7 +221,7 @@ export function SettingsClient() {
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
               />
             </div>
             <div>
@@ -235,7 +235,7 @@ export function SettingsClient() {
                 step="0.5"
                 value={gstPercent}
                 onChange={(e) => setGstPercent(Number(e.target.value))}
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
               />
             </div>
           </div>
@@ -248,7 +248,7 @@ export function SettingsClient() {
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
             />
           </div>
 
@@ -276,7 +276,7 @@ export function SettingsClient() {
               </label>
               <div className="flex items-center gap-2">
                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100">
-                  <ImagePlus className="h-4 w-4 text-orange-600" />
+                  <ImagePlus className="h-4 w-4 text-emerald-700" />
                   Upload
                   <input
                     type="file"
@@ -322,7 +322,7 @@ export function SettingsClient() {
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. myhotel@okaxis"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 font-mono text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 font-mono text-sm outline-none focus:border-emerald-700"
               />
             </div>
             <div>
@@ -334,7 +334,7 @@ export function SettingsClient() {
                 value={upiPayeeName}
                 onChange={(e) => setUpiPayeeName(e.target.value)}
                 placeholder="Shown in GPay/PhonePe"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
               />
             </div>
           </div>
@@ -345,7 +345,7 @@ export function SettingsClient() {
             </label>
             <div className="flex flex-wrap items-center gap-4">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-xs font-semibold text-stone-800 hover:bg-stone-100">
-                <Upload className="h-4 w-4 text-orange-600" />
+                <Upload className="h-4 w-4 text-emerald-700" />
                 Upload QR Image
                 <input
                   type="file"
@@ -377,7 +377,7 @@ export function SettingsClient() {
                   e.target.value as "BOTH" | "UPI_ID" | "CUSTOM_QR" | "CASH_ONLY"
                 )
               }
-              className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+              className="w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
             >
               <option value="BOTH">
                 Both (Auto UPI ID QR + My Uploaded QR Photo)
@@ -393,7 +393,7 @@ export function SettingsClient() {
               type="checkbox"
               checked={cashEnabled}
               onChange={(e) => setCashEnabled(e.target.checked)}
-              className="h-4 w-4 rounded accent-orange-600"
+              className="h-4 w-4 rounded accent-emerald-700"
             />
             Allow &ldquo;Pay with Cash&rdquo; (Sends instant waiter alert to
             dashboard)
@@ -460,7 +460,7 @@ export function SettingsClient() {
                   type="checkbox"
                   checked={flashDealActive}
                   onChange={(e) => setFlashDealActive(e.target.checked)}
-                  className="h-4 w-4 rounded accent-orange-600"
+                  className="h-4 w-4 rounded accent-emerald-700"
                 />
               </label>
               <input
@@ -468,7 +468,7 @@ export function SettingsClient() {
                 value={flashDealText}
                 onChange={(e) => setFlashDealText(e.target.value)}
                 placeholder="e.g. Happy Hour: Free Masala Chaas on orders above ₹499!"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
               />
               <p className="text-xs text-stone-500">
                 Appears as a glowing offer banner on every diner&apos;s mobile
@@ -486,7 +486,7 @@ export function SettingsClient() {
                 value={googleReviewUrl}
                 onChange={(e) => setGoogleReviewUrl(e.target.value)}
                 placeholder="https://g.page/r/your-hotel-review-link"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
               />
               <p className="text-xs text-stone-500">
                 4–5 star ratings prompt guests to post on Google Maps. 1–3 star

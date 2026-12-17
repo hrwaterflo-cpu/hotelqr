@@ -208,10 +208,10 @@ export function AdminDashboardClient({
   return (
     <div className="min-h-screen bg-stone-100/80">
       {/* Dark SaaS Top Bar */}
-      <header className="sticky top-0 z-20 border-b border-zinc-800 bg-zinc-950 text-white">
+      <header className="sticky top-0 z-20 border-b border-emerald-800/80 bg-emerald-950 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-md">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-md">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
@@ -219,7 +219,7 @@ export function AdminDashboardClient({
                 <h1 className="text-base font-extrabold text-white">
                   RestroQR Super Admin
                 </h1>
-                <span className="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                <span className="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-300">
                   SaaS Owner
                 </span>
               </div>
@@ -230,20 +230,20 @@ export function AdminDashboardClient({
           </div>
 
           <div className="flex items-center gap-2">
-            <FullscreenButton className="!border-zinc-700 !bg-zinc-900 !text-zinc-200 hover:!bg-zinc-800" />
+            <FullscreenButton className="!border-emerald-700 !bg-emerald-900/60 !text-zinc-200 hover:!bg-zinc-800" />
             <button
               onClick={() => {
                 setShowCreate(true);
                 if (!password) generateRandomPassword();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:brightness-110 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:brightness-110 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
               Onboard New Hotel
             </button>
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-700 bg-emerald-900/60 px-3 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
             >
               <LogOut className="h-4 w-4" />
               <span className="hidden sm:inline">Logout</span>
@@ -281,7 +281,7 @@ export function AdminDashboardClient({
             <p className="text-xs font-bold uppercase tracking-wider text-orange-700">
               Platform Orders Processed
             </p>
-            <p className="mt-2 text-3xl font-extrabold text-orange-600">
+            <p className="mt-2 text-3xl font-extrabold text-emerald-700">
               {stats.totalOrders}
             </p>
             <p className="mt-1 text-xs text-orange-700/80">
@@ -375,7 +375,7 @@ export function AdminDashboardClient({
                   value={name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="e.g. Kathiyawadi Kitchen"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -388,7 +388,7 @@ export function AdminDashboardClient({
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                   placeholder="e.g. Sureshbhai"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -402,7 +402,7 @@ export function AdminDashboardClient({
                   value={username}
                   onChange={(e) => setUsername(e.target.value.toLowerCase())}
                   placeholder="e.g. kathiyawadi"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export function AdminDashboardClient({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min 12 characters"
-                    className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-orange-500"
+                    className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-emerald-700"
                   />
                   <button
                     type="button"
@@ -440,7 +440,7 @@ export function AdminDashboardClient({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98xxx xxxxx"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -452,7 +452,7 @@ export function AdminDashboardClient({
                   <select
                     value={planName}
                     onChange={(e) => setPlanName(e.target.value)}
-                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-500"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
                   >
                     <option value="STARTER">STARTER</option>
                     <option value="PRO">PRO</option>
@@ -469,7 +469,7 @@ export function AdminDashboardClient({
                     max={50}
                     value={initialTables}
                     onChange={(e) => setInitialTables(Number(e.target.value))}
-                    className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
                   />
                 </div>
               </div>
@@ -483,7 +483,7 @@ export function AdminDashboardClient({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="Ring Road, Rajkot"
-                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -498,7 +498,7 @@ export function AdminDashboardClient({
                 <button
                   type="submit"
                   disabled={creating}
-                  className="rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-60"
+                  className="rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
                 >
                   {creating
                     ? "Creating..."
@@ -513,7 +513,7 @@ export function AdminDashboardClient({
         <div className="mt-6 rounded-3xl border border-stone-200 bg-white shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 px-5 py-4">
             <div className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-orange-600" />
+              <Building2 className="h-5 w-5 text-emerald-700" />
               <h2 className="font-extrabold text-stone-900">
                 Client Restaurants ({filtered.length})
               </h2>
@@ -526,7 +526,7 @@ export function AdminDashboardClient({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search hotel, owner or User ID..."
-                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-orange-500 focus:bg-white"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-700 focus:bg-white"
               />
             </div>
           </div>
@@ -563,7 +563,7 @@ export function AdminDashboardClient({
                         >
                           {r.isActive ? "Active" : "Paused"}
                         </span>
-                        <span className="rounded-md bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded-md bg-emerald-900/60 px-2 py-0.5 text-[10px] font-bold text-white">
                           {r.planName}
                         </span>
                       </div>
@@ -590,7 +590,7 @@ export function AdminDashboardClient({
                         target="_blank"
                         className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-100"
                       >
-                        <QrCode className="h-3.5 w-3.5 text-orange-600" />
+                        <QrCode className="h-3.5 w-3.5 text-emerald-700" />
                         Menu Preview
                         <ExternalLink className="h-3 w-3" />
                       </Link>
@@ -655,7 +655,7 @@ export function AdminDashboardClient({
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new password (min 4 chars)"
-                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-orange-500"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 font-mono text-sm outline-none focus:border-emerald-700"
               />
               <div className="flex justify-end gap-2">
                 <button
@@ -667,7 +667,7 @@ export function AdminDashboardClient({
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-700"
+                  className="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900"
                 >
                   Save Password
                 </button>

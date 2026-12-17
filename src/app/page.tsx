@@ -22,12 +22,12 @@ export default async function HomePage() {
   await ensureSeeded();
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen bg-emerald-950 text-zinc-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-emerald-800/80/80 bg-emerald-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-lg shadow-orange-600/25">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-lg shadow-orange-600/25">
               <QrCode className="h-5 w-5" />
             </div>
             <div>
@@ -35,7 +35,7 @@ export default async function HomePage() {
                 <span className="text-lg font-extrabold tracking-tight text-white">
                   RestroQR
                 </span>
-                <span className="rounded-md border border-orange-500/30 bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-400">
+                <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-400">
                   Enterprise SaaS
                 </span>
               </div>
@@ -63,13 +63,13 @@ export default async function HomePage() {
           <div className="flex items-center gap-2.5">
             <Link
               href="/r/spice-garden/table/T1"
-              className="hidden rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 sm:inline-flex"
+              className="hidden rounded-xl border border-emerald-800/80 bg-emerald-900/60 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 sm:inline-flex"
             >
               Try Customer QR
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-orange-600/20 transition hover:brightness-110 sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-orange-600/20 transition hover:brightness-110 sm:text-sm"
             >
               <Lock className="h-3.5 w-3.5" />
               Partner / Admin Login
@@ -79,20 +79,20 @@ export default async function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-zinc-800/80">
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-orange-600/15 blur-3xl" />
+      <section className="relative overflow-hidden border-b border-emerald-800/80/80">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:pt-16">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="lg:col-span-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-300">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
                 <Sparkles className="h-3.5 w-3.5" />
                 Built to Sell to 100+ Hotels &amp; Restaurants
               </div>
 
               <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:leading-[1.1]">
                 Your Own Hotel QR SaaS.
-                <span className="mt-1 block bg-gradient-to-r from-orange-400 via-amber-300 to-orange-500 bg-clip-text text-transparent">
+                <span className="mt-1 block bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500 bg-clip-text text-transparent">
                   Zero Commission. Direct UPI &amp; Cash.
                 </span>
               </h1>
@@ -117,14 +117,14 @@ export default async function HomePage() {
                 </Link>
                 <Link
                   href="/r/spice-garden/table/T1"
-                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-800"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-700 bg-emerald-900/60 px-5 py-3 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-800"
                 >
-                  <Smartphone className="h-4 w-4 text-orange-400" />
+                  <Smartphone className="h-4 w-4 text-amber-400" />
                   Live Customer QR Demo
                 </Link>
               </div>
 
-              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-zinc-800/90 pt-6 text-xs">
+              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-emerald-800/80/90 pt-6 text-xs">
                 <div>
                   <p className="text-lg font-extrabold text-white">100%</p>
                   <p className="text-zinc-400">Per-Hotel Isolation</p>
@@ -134,7 +134,7 @@ export default async function HomePage() {
                   <p className="text-zinc-400">Gateway Fee on UPI</p>
                 </div>
                 <div>
-                  <p className="text-lg font-extrabold text-orange-400">2.5s</p>
+                  <p className="text-lg font-extrabold text-amber-400">2.5s</p>
                   <p className="text-zinc-400">Live Kitchen Sync</p>
                 </div>
               </div>
@@ -150,7 +150,7 @@ export default async function HomePage() {
       {/* 3-Step Business Model */}
       <section id="workflow" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <div className="text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-orange-400">
+          <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
             SaaS Operating Model
           </span>
           <h2 className="mt-2 text-3xl font-extrabold text-white">
@@ -159,11 +159,11 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-3">
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/15 text-amber-400">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <p className="mt-4 font-mono text-xs font-bold text-orange-400">
+            <p className="mt-4 font-mono text-xs font-bold text-amber-400">
               STEP 01 — YOU ONBOARD HOTEL
             </p>
             <h3 className="mt-1 text-lg font-bold text-white">
@@ -176,7 +176,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
               <QrCode className="h-5 w-5" />
             </div>
@@ -193,7 +193,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
               <BellRing className="h-5 w-5" />
             </div>
@@ -220,11 +220,11 @@ export default async function HomePage() {
       {/* Business Pricing Plans (For pitching to Hotel Owners) */}
       <section
         id="pricing"
-        className="border-t border-zinc-800/80 bg-zinc-900/40 py-16"
+        className="border-t border-emerald-800/80/80 bg-emerald-900/60/40 py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="text-center">
-            <span className="text-xs font-bold uppercase tracking-widest text-orange-400">
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
               Ready-to-Sell B2B Plans
             </span>
             <h2 className="mt-2 text-3xl font-extrabold text-white">
@@ -281,13 +281,13 @@ export default async function HomePage() {
                 key={plan.name}
                 className={`flex flex-col justify-between rounded-3xl border p-7 ${
                   plan.highlight
-                    ? "border-orange-500/60 bg-gradient-to-b from-orange-500/10 to-zinc-900 shadow-xl shadow-orange-600/10"
-                    : "border-zinc-800 bg-zinc-900/70"
+                    ? "border-amber-400/60 bg-gradient-to-b from-amber-400/15 to-emerald-950 shadow-xl shadow-orange-600/10"
+                    : "border-emerald-800/80 bg-emerald-900/60/70"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold tracking-wider text-orange-400">
+                    <span className="font-mono text-xs font-bold tracking-wider text-amber-400">
                       {plan.name}
                     </span>
                     {plan.highlight && (
@@ -318,8 +318,8 @@ export default async function HomePage() {
                   href="/login"
                   className={`mt-8 block rounded-xl py-2.5 text-center text-sm font-bold transition ${
                     plan.highlight
-                      ? "bg-orange-500 text-white hover:bg-orange-600"
-                      : "border border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700"
+                      ? "bg-amber-500 text-emerald-950 hover:bg-emerald-800"
+                      : "border border-emerald-700 bg-zinc-800 text-white hover:bg-zinc-700"
                   }`}
                 >
                   Create Account in Admin
@@ -332,8 +332,8 @@ export default async function HomePage() {
 
       {/* Live Sandbox Credentials */}
       <section id="demo" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/70 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-800/80 pb-5">
             <div>
               <h2 className="text-2xl font-extrabold text-white">
                 Test Multi-Tenant Isolation Live
@@ -345,7 +345,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600"
+              className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800"
             >
               <Zap className="h-4 w-4" />
               Open Login Page
@@ -353,7 +353,7 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-6 grid gap-4 md:grid-cols-4">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
+            <div className="rounded-2xl border border-emerald-800/80 bg-emerald-950 p-4">
               <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-bold text-zinc-300">
                 SUPER ADMIN
               </span>
@@ -365,8 +365,8 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-orange-500/30 bg-zinc-950 p-4">
-              <span className="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-orange-300">
+            <div className="rounded-2xl border border-emerald-700/30 bg-emerald-950 p-4">
+              <span className="rounded bg-orange-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
                 HOTEL 1 DASHBOARD
               </span>
               <h3 className="mt-2 font-bold text-white">Spice Garden</h3>
@@ -377,7 +377,7 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-teal-500/30 bg-zinc-950 p-4">
+            <div className="rounded-2xl border border-teal-500/30 bg-emerald-950 p-4">
               <span className="rounded bg-teal-500/20 px-2 py-0.5 text-[10px] font-bold text-teal-300">
                 HOTEL 2 DASHBOARD
               </span>
@@ -389,21 +389,21 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950 p-4">
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950 p-4">
               <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                 CUSTOMER QR LINKS
               </span>
               <div className="mt-2 space-y-2 text-xs font-semibold">
                 <Link
                   href="/r/spice-garden/table/T1"
-                  className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-orange-300 hover:bg-zinc-800"
+                  className="flex items-center justify-between rounded-lg bg-emerald-900/60 px-3 py-2 text-amber-300 hover:bg-zinc-800"
                 >
                   <span>Spice Garden T1</span>
                   <Building2 className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href="/r/royal-tadka/table/T1"
-                  className="flex items-center justify-between rounded-lg bg-zinc-900 px-3 py-2 text-teal-300 hover:bg-zinc-800"
+                  className="flex items-center justify-between rounded-lg bg-emerald-900/60 px-3 py-2 text-teal-300 hover:bg-zinc-800"
                 >
                   <span>Royal Tadka T1</span>
                   <ChefHat className="h-3.5 w-3.5" />
@@ -414,7 +414,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-zinc-800/80 py-8 text-center text-xs text-zinc-500">
+      <footer className="border-t border-emerald-800/80/80 py-8 text-center text-xs text-zinc-500">
         RestroQR Multi-Tenant Hospitality SaaS · Direct UPI &amp; Cash Waiter
         Settlement
       </footer>

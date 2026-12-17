@@ -14,8 +14,8 @@ export function HeroInteractivePreview() {
   const [simStep, setSimStep] = useState<"ORDERED" | "CASH" | "UPI">("CASH");
 
   return (
-    <div className="relative rounded-3xl border border-zinc-800 bg-zinc-900/90 p-5 shadow-2xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+    <div className="relative rounded-3xl border border-emerald-800/80 bg-emerald-900/60/90 p-5 shadow-2xl">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-800/80 pb-3">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
@@ -31,7 +31,7 @@ export function HeroInteractivePreview() {
             onClick={() => setSimStep("ORDERED")}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
               simStep === "ORDERED"
-                ? "bg-orange-600 text-white"
+                ? "bg-emerald-800 text-white"
                 : "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
             }`}
           >
@@ -64,13 +64,13 @@ export function HeroInteractivePreview() {
 
       <div className="grid gap-4 sm:grid-cols-12">
         {/* Customer Phone Mockup */}
-        <div className="rounded-2xl border border-zinc-700/80 bg-white p-4 text-stone-900 sm:col-span-5">
+        <div className="rounded-2xl border border-emerald-700/80 bg-white p-4 text-stone-900 sm:col-span-5">
           <div className="flex items-center justify-between border-b border-stone-100 pb-2">
             <div className="flex items-center gap-1.5">
-              <Smartphone className="h-3.5 w-3.5 text-orange-600" />
+              <Smartphone className="h-3.5 w-3.5 text-emerald-700" />
               <span className="text-xs font-extrabold">Spice Garden</span>
             </div>
-            <span className="rounded bg-orange-600 px-2 py-0.5 text-[10px] font-bold text-white">
+            <span className="rounded bg-emerald-800 px-2 py-0.5 text-[10px] font-bold text-white">
               Table 4
             </span>
           </div>
@@ -118,8 +118,8 @@ export function HeroInteractivePreview() {
         </div>
 
         {/* Hotel Owner Dashboard Mockup */}
-        <div className="rounded-2xl border border-zinc-700/80 bg-zinc-950 p-4 text-white sm:col-span-7">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+        <div className="rounded-2xl border border-emerald-700/80 bg-emerald-950 p-4 text-white sm:col-span-7">
+          <div className="flex items-center justify-between border-b border-emerald-800/80 pb-2">
             <span className="text-xs font-bold text-zinc-200">
               Hotel Owner Live Counter
             </span>
@@ -154,9 +154,9 @@ export function HeroInteractivePreview() {
               </div>
             )}
 
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-3">
+            <div className="rounded-xl border border-emerald-800/80 bg-emerald-900/60 p-3">
               <div className="flex items-center justify-between">
-                <span className="rounded bg-orange-600 px-2 py-0.5 text-[10px] font-bold">
+                <span className="rounded bg-emerald-800 px-2 py-0.5 text-[10px] font-bold">
                   Table 4 · #ORD-1048
                 </span>
                 <span className="text-[11px] font-semibold text-blue-400">
@@ -166,7 +166,7 @@ export function HeroInteractivePreview() {
               <p className="mt-2 text-xs text-zinc-300">
                 1x Paneer Tikka Angara, 2x Butter Garlic Naan
               </p>
-              <div className="mt-2 flex items-center justify-between border-t border-zinc-800 pt-2 text-xs">
+              <div className="mt-2 flex items-center justify-between border-t border-emerald-800/80 pt-2 text-xs">
                 <span className="font-bold text-white">₹431</span>
                 <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-300">
                   Mark Ready &rarr;

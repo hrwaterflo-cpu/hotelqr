@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRestaurantSession } from "@/lib/auth";
-import { isValidImageDataUrl } from "@/lib/validation";
+import { isValidImageInput } from "@/lib/validation";
 
 export async function GET() {
   const auth = await requireRestaurantSession();
@@ -31,7 +31,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const { restaurantId } = auth;
-
   const body = await request.json();
 
   if (body.kind === "category") {
@@ -51,26 +50,51 @@ export async function POST(request: Request) {
   const name = String(body.name || "").trim().slice(0, 120);
   const description = String(body.description || "").trim().slice(0, 300);
   const price = Number(body.price);
-  const categoryId = String(body.categoryId || "");
+  let categoryId = String(body.categoryId || "");
+  const newCategoryName = String(body.newCategoryName || "").trim().slice(0, 100);
   const dietType = ["VEG", "NON_VEG", "EGG"].includes(body.dietType)
     ? body.dietType
     : "VEG";
+  const spiceLevel = ["NONE", "MILD", "MEDIUM", "SPICY"].includes(
+    body.spiceLevel
+  )
+    ? body.spiceLevel
+    : "MEDIUM";
+  const prepMinutes = Math.min(90, Math.max(1, Number(body.prepMinutes) || 15));
   const isBestseller = Boolean(body.isBestseller);
   const imageDataUrl =
     typeof body.imageDataUrl === "string" && body.imageDataUrl.trim()
       ? body.imageDataUrl.trim()
       : null;
 
-  if (imageDataUrl && !isValidImageDataUrl(imageDataUrl)) {
+  if (imageDataUrl && !isValidImageInput(imageDataUrl)) {
     return NextResponse.json(
       { error: "Image must be PNG, JPEG or WebP and under 1.5 MB." },
       { status: 400 }
     );
   }
 
+  if (newCategoryName) {
+    const existingCats = await prisma.category.findMany({
+      where: { restaurantId },
+      select: { id: true, name: true },
+    });
+    const match = existingCats.find(
+      (c) => c.name.toLowerCase() === newCategoryName.toLowerCase()
+    );
+    if (match) {
+      categoryId = match.id;
+    } else {
+      const createdCat = await prisma.category.create({
+        data: { restaurantId, name: newCategoryName },
+      });
+      categoryId = createdCat.id;
+    }
+  }
+
   if (!name || !categoryId || Number.isNaN(price) || price < 0) {
     return NextResponse.json(
-      { error: "Item name, category, and valid price are required." },
+      { error: "Dish name, category, and valid price are required." },
       { status: 400 }
     );
   }
@@ -90,6 +114,8 @@ export async function POST(request: Request) {
       description,
       price,
       dietType,
+      spiceLevel,
+      prepMinutes,
       isBestseller,
       imageDataUrl,
       isAvailable: true,

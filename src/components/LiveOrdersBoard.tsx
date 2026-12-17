@@ -116,6 +116,7 @@ export function LiveOrdersBoard() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>("");
   const [savingDeal, setSavingDeal] = useState(false);
+  const [isAcceptingOrders, setIsAcceptingOrders] = useState(true);
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const knownAlertIdsRef = useRef<Set<string> | null>(null);
@@ -149,6 +150,7 @@ export function LiveOrdersBoard() {
       setFloorTables(data.floorTables || []);
       setRecentFeedback(data.recentFeedback || []);
       if (data.restaurant) {
+        setIsAcceptingOrders(Boolean(data.restaurant.isAcceptingOrders));
         setRestaurantSlug(data.restaurant.slug || "");
         setFlashDealActive((prev) =>
           loading ? Boolean(data.restaurant.flashDealActive) : prev
@@ -193,6 +195,16 @@ export function LiveOrdersBoard() {
       method: "PATCH",
     });
     await fetchLive();
+  }
+
+  async function toggleKitchenOpen() {
+    const next = !isAcceptingOrders;
+    setIsAcceptingOrders(next);
+    await fetch("/api/dashboard/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isAcceptingOrders: next }),
+    });
   }
 
   async function saveFlashDeal(nextActive?: boolean) {
@@ -302,13 +314,25 @@ export function LiveOrdersBoard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={toggleKitchenOpen}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              isAcceptingOrders
+                ? "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+                : "border-red-300 bg-red-50 text-red-800 hover:bg-red-100"
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${isAcceptingOrders ? "bg-emerald-600" : "bg-red-600"}`} />
+            {isAcceptingOrders ? "Kitchen OPEN" : "Kitchen PAUSED"}
+          </button>
+
           {/* Counter vs KDS Mode Switch */}
           <div className="flex rounded-xl border border-stone-200 bg-white p-1">
             <button
               onClick={() => setViewMode("COUNTER")}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
                 viewMode === "COUNTER"
-                  ? "bg-zinc-900 text-white"
+                  ? "bg-emerald-900 text-white"
                   : "text-stone-600"
               }`}
             >
@@ -319,7 +343,7 @@ export function LiveOrdersBoard() {
               onClick={() => setViewMode("KDS")}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
                 viewMode === "KDS"
-                  ? "bg-orange-600 text-white"
+                  ? "bg-amber-500 text-emerald-950"
                   : "text-stone-600"
               }`}
             >
@@ -517,14 +541,14 @@ export function LiveOrdersBoard() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 shadow-2xs">
-              <p className="text-xs font-bold uppercase tracking-wider text-orange-700">
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-900 to-emerald-950 text-white p-4 shadow-2xs">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 Kitchen Queue
               </p>
-              <p className="mt-1.5 text-3xl font-extrabold text-orange-600">
+              <p className="mt-1.5 text-3xl font-extrabold text-white">
                 {stats.pendingOrdersCount}
               </p>
-              <p className="mt-1 text-xs text-stone-500">
+              <p className="mt-1 text-xs text-emerald-200">
                 {stats.todayOrdersCount} orders today
               </p>
             </div>
@@ -625,7 +649,7 @@ export function LiveOrdersBoard() {
                 onClick={() => setFilter(tab.key)}
                 className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                   filter === tab.key
-                    ? "bg-zinc-900 text-white shadow-xs"
+                    ? "bg-emerald-900 text-white shadow-xs"
                     : "border border-stone-200 bg-white text-stone-600 hover:bg-stone-100"
                 }`}
               >

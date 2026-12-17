@@ -28,6 +28,7 @@ export async function GET() {
           customQrDataUrl: true,
           paymentMode: true,
           cashEnabled: true,
+          isAcceptingOrders: true,
           flashDealActive: true,
           flashDealText: true,
           googleReviewUrl: true,

@@ -47,9 +47,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen bg-zinc-950 lg:grid-cols-12">
+    <div className="grid min-h-screen bg-emerald-950 lg:grid-cols-12">
       {/* Left Brand Panel */}
-      <div className="hidden flex-col justify-between border-r border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-900 to-orange-950/30 p-10 text-white lg:col-span-6 lg:flex">
+      <div className="hidden flex-col justify-between border-r border-emerald-800/80 bg-gradient-to-br from-emerald-950 via-emerald-900 to-amber-950/30 p-10 text-white lg:col-span-6 lg:flex">
         <div>
           <Link
             href="/"
@@ -60,7 +60,7 @@ export default function LoginPage() {
           </Link>
 
           <div className="mt-10 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white shadow-lg">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-lg">
               <QrCode className="h-6 w-6" />
             </div>
             <div>
@@ -75,7 +75,7 @@ export default function LoginPage() {
 
           <h1 className="mt-10 text-3xl font-extrabold leading-tight">
             One Portal for Your{" "}
-            <span className="text-orange-400">Entire Restaurant Floor.</span>
+            <span className="text-amber-400">Entire Restaurant Floor.</span>
           </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-400">
             Sign in with your assigned User ID &amp; Password to manage live
@@ -99,9 +99,9 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 text-xs text-zinc-400">
+        <div className="rounded-2xl border border-emerald-800/80 bg-emerald-900/60/70 p-4 text-xs text-zinc-400">
           <div className="flex items-center gap-2 font-semibold text-zinc-200">
-            <ShieldCheck className="h-4 w-4 text-orange-400" />
+            <ShieldCheck className="h-4 w-4 text-amber-400" />
             Admin-Provisioned Access
           </div>
           <p className="mt-1">
@@ -150,7 +150,7 @@ export default function LoginPage() {
                     placeholder="e.g. spicegarden"
                     autoComplete="username"
                     required
-                    className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-3 text-sm text-stone-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-3 text-sm text-stone-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-orange-500/20"
                   />
                 </div>
               </div>
@@ -168,7 +168,7 @@ export default function LoginPage() {
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     required
-                    className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-10 text-sm text-stone-900 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20"
+                    className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-10 pr-10 text-sm text-stone-900 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-orange-500/20"
                   />
                   <button
                     type="button"
@@ -188,7 +188,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60"
+                className="w-full rounded-xl bg-emerald-900/60 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60"
               >
                 {loading ? "Signing in..." : "Login to Workspace"}
               </button>

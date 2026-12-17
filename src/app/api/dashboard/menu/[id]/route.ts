@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRestaurantSession } from "@/lib/auth";
-import { isValidImageDataUrl } from "@/lib/validation";
+import { isValidImageInput } from "@/lib/validation";
 
 export async function PATCH(
   request: Request,
@@ -62,8 +62,15 @@ export async function PATCH(
   if (["VEG", "NON_VEG", "EGG"].includes(body.dietType)) {
     data.dietType = body.dietType;
   }
+  if (["NONE", "MILD", "MEDIUM", "SPICY"].includes(body.spiceLevel)) {
+    data.spiceLevel = body.spiceLevel;
+  }
+  if (typeof body.prepMinutes === "number") {
+    data.prepMinutes = Math.min(90, Math.max(1, Math.round(body.prepMinutes)));
+  }
+
   if (typeof body.imageDataUrl === "string" && body.imageDataUrl.trim()) {
-    if (!isValidImageDataUrl(body.imageDataUrl)) {
+    if (!isValidImageInput(body.imageDataUrl)) {
       return NextResponse.json(
         { error: "Image must be PNG, JPEG or WebP and under 1.5 MB." },
         { status: 400 }
@@ -74,7 +81,24 @@ export async function PATCH(
     data.imageDataUrl = null;
   }
 
-  if (typeof body.categoryId === "string" && body.categoryId) {
+  const newCategoryName = String(body.newCategoryName || "").trim().slice(0, 100);
+  if (newCategoryName) {
+    const existingCats = await prisma.category.findMany({
+      where: { restaurantId },
+      select: { id: true, name: true },
+    });
+    const match = existingCats.find(
+      (c) => c.name.toLowerCase() === newCategoryName.toLowerCase()
+    );
+    if (match) {
+      data.categoryId = match.id;
+    } else {
+      const createdCat = await prisma.category.create({
+        data: { restaurantId, name: newCategoryName },
+      });
+      data.categoryId = createdCat.id;
+    }
+  } else if (typeof body.categoryId === "string" && body.categoryId) {
     const cat = await prisma.category.findFirst({
       where: { id: body.categoryId, restaurantId },
     });

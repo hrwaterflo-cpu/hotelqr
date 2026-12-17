@@ -5,7 +5,6 @@ let seedPromise: Promise<void> | null = null;
 
 async function runSeed() {
   if (process.env.NODE_ENV === "production") {
-    // Production accounts must be created explicitly via `npm run bootstrap:admin`
     return;
   }
 
@@ -28,18 +27,19 @@ async function runSeed() {
     data: {
       name: "Spice Garden Bistro",
       slug: "spice-garden",
-      tagline: "Authentic North Indian & Tandoor Kitchen",
-      address: "MG Road, Ahmedabad",
+      tagline: "Royal North Indian, Tandoor & Heritage Curries",
+      address: "CG Road, Navrangpura, Ahmedabad",
       phone: "+91 98765 43210",
       ownerName: "Rajesh Patel",
-      accentColor: "#ea580c",
+      accentColor: "#065f46",
       gstPercent: 5,
       upiId: "spicegarden@okaxis",
       upiPayeeName: "Spice Garden Bistro",
       paymentMode: "BOTH",
       cashEnabled: true,
+      isAcceptingOrders: true,
       flashDealActive: true,
-      flashDealText: "Chef Special: Free Masala Chaas on orders above ₹499!",
+      flashDealText: "Royal Offer: Free Masala Chaas on orders above ₹499!",
       googleReviewUrl: "https://g.page/r/example-review",
       planName: "PRO",
       isActive: true,
@@ -66,13 +66,13 @@ async function runSeed() {
     data: { restaurantId: spiceGarden.id, name: "Starters & Tandoor", sortOrder: 1 },
   });
   const mains = await prisma.category.create({
-    data: { restaurantId: spiceGarden.id, name: "Main Course", sortOrder: 2 },
+    data: { restaurantId: spiceGarden.id, name: "Royal Main Course", sortOrder: 2 },
   });
   const breads = await prisma.category.create({
     data: { restaurantId: spiceGarden.id, name: "Breads & Rice", sortOrder: 3 },
   });
   const drinks = await prisma.category.create({
-    data: { restaurantId: spiceGarden.id, name: "Beverages & Desserts", sortOrder: 4 },
+    data: { restaurantId: spiceGarden.id, name: "Beverages & Lassi", sortOrder: 4 },
   });
 
   const items = await Promise.all([
@@ -84,6 +84,9 @@ async function runSeed() {
         description: "Char-grilled cottage cheese marinated in spiced yogurt & herbs",
         price: 260,
         dietType: "VEG",
+        imageDataUrl: "/menu/paneer-tikka.jpg",
+        spiceLevel: "MEDIUM",
+        prepMinutes: 15,
         isBestseller: true,
         sortOrder: 1,
       },
@@ -96,6 +99,9 @@ async function runSeed() {
         description: "Indo-Chinese crispy vegetable balls tossed in garlic soy glaze",
         price: 210,
         dietType: "VEG",
+        imageDataUrl: "/menu/veg-manchurian.jpg",
+        spiceLevel: "MEDIUM",
+        prepMinutes: 12,
         sortOrder: 2,
       },
     }),
@@ -107,6 +113,9 @@ async function runSeed() {
         description: "Classic smoky clay-oven roasted chicken with mint chutney",
         price: 340,
         dietType: "NON_VEG",
+        imageDataUrl: "/menu/tandoori-chicken.jpg",
+        spiceLevel: "SPICY",
+        prepMinutes: 20,
         isBestseller: true,
         sortOrder: 3,
       },
@@ -119,6 +128,9 @@ async function runSeed() {
         description: "Rich velvety tomato-cashew gravy with soft paneer cubes",
         price: 290,
         dietType: "VEG",
+        imageDataUrl: "/menu/paneer-butter-masala.jpg",
+        spiceLevel: "MILD",
+        prepMinutes: 15,
         isBestseller: true,
         sortOrder: 1,
       },
@@ -127,10 +139,13 @@ async function runSeed() {
       data: {
         restaurantId: spiceGarden.id,
         categoryId: mains.id,
-        name: "Dal Tadka Signature",
-        description: "Slow-simmered yellow lentils tempered with desi ghee & cumin",
-        price: 210,
+        name: "Dal Makhani & Tadka",
+        description: "Slow-simmered lentils finished with white butter & desi ghee",
+        price: 220,
         dietType: "VEG",
+        imageDataUrl: "/menu/dal-tadka.jpg",
+        spiceLevel: "MILD",
+        prepMinutes: 12,
         sortOrder: 2,
       },
     }),
@@ -142,6 +157,9 @@ async function runSeed() {
         description: "Soft tandoori flatbread brushed with roasted garlic butter",
         price: 75,
         dietType: "VEG",
+        imageDataUrl: "/menu/garlic-naan.jpg",
+        spiceLevel: "NONE",
+        prepMinutes: 8,
         isBestseller: true,
         sortOrder: 1,
       },
@@ -154,6 +172,9 @@ async function runSeed() {
         description: "Fragrant long-grain basmati rice tempered with cumin",
         price: 160,
         dietType: "VEG",
+        imageDataUrl: "/menu/jeera-rice.jpg",
+        spiceLevel: "NONE",
+        prepMinutes: 10,
         sortOrder: 2,
       },
     }),
@@ -165,6 +186,9 @@ async function runSeed() {
         description: "Chilled thick yogurt smoothie blended with Alphonso mango",
         price: 120,
         dietType: "VEG",
+        imageDataUrl: "/menu/mango-lassi.jpg",
+        spiceLevel: "NONE",
+        prepMinutes: 5,
         isBestseller: true,
         sortOrder: 1,
       },
@@ -177,6 +201,9 @@ async function runSeed() {
         description: "Refreshing spiced buttermilk with roasted jeera & mint",
         price: 60,
         dietType: "VEG",
+        imageDataUrl: "/menu/masala-chaas.jpg",
+        spiceLevel: "NONE",
+        prepMinutes: 3,
         sortOrder: 2,
       },
     }),
@@ -245,16 +272,17 @@ async function runSeed() {
     data: {
       name: "Royal Tadka House",
       slug: "royal-tadka",
-      tagline: "Family Dining & South Indian Specials",
-      address: "CG Road, Surat",
+      tagline: "Signature South Indian & Heritage Dining",
+      address: "Sindhu Bhavan Road, Ahmedabad",
       phone: "+91 98220 11223",
       ownerName: "Vikram Shah",
-      accentColor: "#0f766e",
+      accentColor: "#047857",
       gstPercent: 5,
       upiId: "royaltadka@ybl",
       upiPayeeName: "Royal Tadka House",
       paymentMode: "BOTH",
       cashEnabled: true,
+      isAcceptingOrders: true,
       planName: "STARTER",
       isActive: true,
       subscription: {
@@ -289,6 +317,9 @@ async function runSeed() {
         description: "Crispy golden dosa with spiced potato filling & 3 chutneys",
         price: 160,
         dietType: "VEG",
+        imageDataUrl: "/menu/masala-dosa.jpg",
+        spiceLevel: "MEDIUM",
+        prepMinutes: 12,
         isBestseller: true,
       },
       {
@@ -298,6 +329,9 @@ async function runSeed() {
         description: "Traditional frothy South Indian filter coffee",
         price: 70,
         dietType: "VEG",
+        imageDataUrl: "/menu/filter-coffee.jpg",
+        spiceLevel: "NONE",
+        prepMinutes: 5,
       },
     ],
   });

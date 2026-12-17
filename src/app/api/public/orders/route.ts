@@ -35,10 +35,10 @@ export async function POST(request: Request) {
 
     const restaurant = await prisma.restaurant.findUnique({
       where: { slug },
-      select: { id: true, isActive: true, gstPercent: true },
+      select: { id: true, isActive: true, isAcceptingOrders: true, gstPercent: true },
     });
 
-    if (!restaurant || !restaurant.isActive) {
+    if (!restaurant || !restaurant.isActive || !restaurant.isAcceptingOrders) {
       return NextResponse.json(
         { error: "Restaurant is not accepting orders right now." },
         { status: 403 }

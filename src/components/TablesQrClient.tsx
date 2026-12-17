@@ -115,7 +115,7 @@ export function TablesQrClient() {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = restaurant.accentColor || "#ea580c";
+    ctx.fillStyle = restaurant.accentColor || "#065f46";
     ctx.fillRect(0, 0, canvas.width, 130);
 
     ctx.fillStyle = "#ffffff";
@@ -192,18 +192,18 @@ export function TablesQrClient() {
               value={newTableName}
               onChange={(e) => setNewTableName(e.target.value)}
               placeholder="Name (e.g. VIP 1)"
-              className="rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-orange-500 sm:col-span-2"
+              className="rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-emerald-700 sm:col-span-2"
             />
             <input
               type="text"
               value={newTableCode}
               onChange={(e) => setNewTableCode(e.target.value.toUpperCase())}
               placeholder="Code (VIP1)"
-              className="rounded-xl border border-stone-300 px-3 py-2 font-mono text-sm outline-none focus:border-orange-500"
+              className="rounded-xl border border-stone-300 px-3 py-2 font-mono text-sm outline-none focus:border-emerald-700"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1 rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+              className="inline-flex items-center justify-center gap-1 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
             >
               <Plus className="h-4 w-4" />
               Add
@@ -267,7 +267,7 @@ export function TablesQrClient() {
                 <div
                   className="w-full rounded-xl px-3 py-2 text-white"
                   style={{
-                    backgroundColor: restaurant.accentColor || "#ea580c",
+                    backgroundColor: restaurant.accentColor || "#065f46",
                   }}
                 >
                   <p className="text-xs font-semibold uppercase tracking-wider opacity-90">

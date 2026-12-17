@@ -28,13 +28,14 @@ model Restaurant {
   phone           String            @default("")
   ownerName       String            @default("")
   logoDataUrl     String?
-  accentColor     String            @default("#ea580c")
+  accentColor     String            @default("#065f46")
   gstPercent      Float             @default(5)
   upiId           String            @default("")
   upiPayeeName    String            @default("")
   customQrDataUrl String?
   paymentMode     String            @default("BOTH") // BOTH | UPI_ID | CUSTOM_QR | CASH_ONLY
   cashEnabled     Boolean           @default(true)
+  isAcceptingOrders Boolean         @default(true)
   flashDealActive Boolean           @default(false)
   flashDealText   String            @default("")
   googleReviewUrl String            @default("")
@@ -77,6 +78,8 @@ model MenuItem {
   imageDataUrl String?
   isAvailable  Boolean    @default(true)
   isBestseller Boolean    @default(false)
+  spiceLevel   String     @default("MEDIUM") // NONE | MILD | MEDIUM | SPICY
+  prepMinutes  Int        @default(15)
   sortOrder    Int        @default(0)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt

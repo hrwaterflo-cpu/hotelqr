@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRestaurantSession } from "@/lib/auth";
-import { isValidImageDataUrl } from "@/lib/validation";
+import { isValidImageInput } from "@/lib/validation";
 
 export async function GET() {
   const auth = await requireRestaurantSession();
@@ -66,6 +66,9 @@ export async function PATCH(request: Request) {
   if (typeof body.cashEnabled === "boolean") {
     data.cashEnabled = body.cashEnabled;
   }
+  if (typeof body.isAcceptingOrders === "boolean") {
+    data.isAcceptingOrders = body.isAcceptingOrders;
+  }
   if (typeof body.flashDealActive === "boolean") {
     data.flashDealActive = body.flashDealActive;
   }
@@ -82,7 +85,7 @@ export async function PATCH(request: Request) {
   for (const key of ["logoDataUrl", "customQrDataUrl"] as const) {
     const value = body[key];
     if (typeof value === "string" && value.trim()) {
-      if (!isValidImageDataUrl(value)) {
+      if (!isValidImageInput(value)) {
         return NextResponse.json(
           {
             error: `${key} must be a PNG, JPEG or WebP image under 1.5 MB.`,
