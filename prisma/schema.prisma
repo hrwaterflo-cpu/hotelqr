@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String      @id @default(cuid())
+  username     String      @unique
+  passwordHash String
+  role         String      @default("RESTAURANT_OWNER") // SUPER_ADMIN | RESTAURANT_OWNER
+  restaurantId String?
+  restaurant   Restaurant? @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  isActive     Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Restaurant {
+  id              String            @id @default(cuid())
+  name            String
+  slug            String            @unique
+  tagline         String            @default("Freshly prepared, served at your table")
+  address         String            @default("")
+  phone           String            @default("")
+  ownerName       String            @default("")
+  logoDataUrl     String?
+  accentColor     String            @default("#ea580c")
+  gstPercent      Float             @default(5)
+  upiId           String            @default("")
+  upiPayeeName    String            @default("")
+  customQrDataUrl String?
+  paymentMode     String            @default("BOTH") // BOTH | UPI_ID | CUSTOM_QR | CASH_ONLY
+  cashEnabled     Boolean           @default(true)
+  planName        String            @default("PRO")
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  users      User[]
+  categories Category[]
+  menuItems  MenuItem[]
+  tables     RestaurantTable[]
+  orders     Order[]
+  alerts     TableAlert[]
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  sortOrder    Int        @default(0)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  items MenuItem[]
+}
+
+model MenuItem {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name         String
+  description  String     @default("")
+  price        Float
+  dietType     String     @default("VEG") // VEG | NON_VEG | EGG
+  imageDataUrl String?
+  isAvailable  Boolean    @default(true)
+  isBestseller Boolean    @default(false)
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model RestaurantTable {
+  id           String     @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  name         String
+  code         String
+  seats        Int        @default(4)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  orders Order[]
+  alerts TableAlert[]
+
+  @@unique([restaurantId, code])
+}
+
+model Order {
+  id            String          @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableId       String
+  table         RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  orderNumber   String
+  customerName  String          @default("")
+  notes         String          @default("")
+  status        String          @default("PENDING") // PENDING | PREPARING | READY | SERVED | CANCELLED
+  paymentMethod String          @default("NONE") // NONE | UPI | CASH
+  paymentStatus String          @default("UNPAID") // UNPAID | CASH_REQUESTED | UPI_CLAIMED | PAID
+  upiRef        String          @default("")
+  subtotal      Float
+  gstAmount     Float
+  totalAmount   Float
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  items  OrderItem[]
+  alerts TableAlert[]
+}
+
+model OrderItem {
+  id         String @id @default(cuid())
+  orderId    String
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String?
+  name       String
+  price      Float
+  quantity   Int
+  dietType   String @default("VEG")
+}
+
+model TableAlert {
+  id           String          @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableId      String
+  table        RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  orderId      String?
+  order        Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type         String          // CALL_WAITER | CASH_PAYMENT | UPI_VERIFICATION | ASK_BILL
+  message      String
+  status       String          @default("OPEN") // OPEN | RESOLVED
+  createdAt    DateTime        @default(now())
+  resolvedAt   DateTime?
+}
