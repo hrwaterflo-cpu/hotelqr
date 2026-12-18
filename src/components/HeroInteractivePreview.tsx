@@ -14,7 +14,7 @@ export function HeroInteractivePreview() {
   const [simStep, setSimStep] = useState<"ORDERED" | "CASH" | "UPI">("CASH");
 
   return (
-    <div className="relative rounded-3xl border border-emerald-800/80 bg-emerald-900/60/90 p-5 shadow-2xl">
+    <div className="relative rounded-3xl border border-emerald-800/80 bg-emerald-900/90 p-5 shadow-2xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-emerald-800/80 pb-3">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-red-500" />

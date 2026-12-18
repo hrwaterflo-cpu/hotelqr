@@ -93,6 +93,11 @@ export async function PATCH(
           },
         });
       }
+      if (body?.fromTableCart) {
+        await tx.tableCartItem.deleteMany({
+          where: { restaurantId: order.restaurantId, tableId: order.tableId },
+        });
+      }
       return next;
     });
 
@@ -201,6 +206,11 @@ export async function PATCH(
           message: `ADD-ON on ${order.table.name} (${order.orderNumber}): +${summaryLabels.join(", ")}`,
         },
       });
+      if (body?.fromTableCart) {
+        await tx.tableCartItem.deleteMany({
+          where: { restaurantId: order.restaurantId, tableId: order.tableId },
+        });
+      }
       return next;
     });
 

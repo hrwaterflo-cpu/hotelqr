@@ -142,6 +142,11 @@ export async function POST(request: Request) {
       },
     });
 
+    if (body?.fromTableCart) {
+      await prisma.tableCartItem.deleteMany({
+        where: { restaurantId: restaurant.id, tableId: table.id },
+      });
+    }
     metric("orders.created", 1, { outcome: "success" });
     return NextResponse.json(
       {

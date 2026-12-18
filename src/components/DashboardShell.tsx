@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   ChefHat,
+  Gift,
   ExternalLink,
   LogOut,
   QrCode,
@@ -38,6 +39,7 @@ export function DashboardShell({
     { href: "/dashboard/menu", label: "Menu Studio", icon: UtensilsCrossed },
     { href: "/dashboard/tables", label: "Tables & QR Cards", icon: QrCode },
     { href: "/dashboard/analytics", label: "Sales & Insights", icon: BarChart3 },
+    { href: "/dashboard/customers", label: "Guests & Coupons", icon: Gift },
     { href: "/dashboard/settings", label: "UPI & Brand", icon: Settings },
   ];
 

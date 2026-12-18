@@ -99,7 +99,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <div className="rounded-2xl border border-emerald-800/80 bg-emerald-900/60/70 p-4 text-xs text-zinc-400">
+        <div className="rounded-2xl border border-emerald-800/80 bg-emerald-900/70 p-4 text-xs text-zinc-400">
           <div className="flex items-center gap-2 font-semibold text-zinc-200">
             <ShieldCheck className="h-4 w-4 text-amber-400" />
             Admin-Provisioned Access

@@ -24,7 +24,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen bg-emerald-950 text-zinc-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-emerald-800/80/80 bg-emerald-950/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-emerald-800/80 bg-emerald-950/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-lg shadow-orange-600/25">
@@ -79,7 +79,7 @@ export default async function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-emerald-800/80/80">
+      <section className="relative overflow-hidden border-b border-emerald-800/80">
         <div className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl" />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:pt-16">
@@ -124,7 +124,7 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-emerald-800/80/90 pt-6 text-xs">
+              <div className="mt-8 grid grid-cols-3 gap-4 border-t border-emerald-800/90 pt-6 text-xs">
                 <div>
                   <p className="text-lg font-extrabold text-white">100%</p>
                   <p className="text-zinc-400">Per-Hotel Isolation</p>
@@ -159,7 +159,7 @@ export default async function HomePage() {
         </div>
 
         <div className="mt-10 grid gap-6 md:grid-cols-3">
-          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60 p-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/15 text-amber-400">
               <ShieldCheck className="h-5 w-5" />
             </div>
@@ -176,7 +176,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60 p-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
               <QrCode className="h-5 w-5" />
             </div>
@@ -193,7 +193,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/60 p-6">
+          <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60 p-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400">
               <BellRing className="h-5 w-5" />
             </div>
@@ -212,6 +212,63 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 4 Signature Innovations */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
+        <div className="rounded-3xl border border-amber-400/25 bg-gradient-to-br from-emerald-900/50 to-emerald-950 p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-800 pb-4">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-amber-400">
+                Built To Stand Out
+              </span>
+              <h2 className="mt-1 text-2xl font-extrabold text-white">
+                4 Signature Features Hotels Won&apos;t Find Anywhere Else
+              </h2>
+            </div>
+            <Link
+              href="/r/spice-garden/table/T1"
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-emerald-950 hover:bg-amber-300"
+            >
+              Experience Live Demo &rarr;
+            </Link>
+          </div>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-emerald-800 bg-emerald-950/80 p-4">
+              <p className="text-sm font-extrabold text-amber-300">
+                1. Multiplayer Table Cart
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-emerald-100/80">
+                4 friends scan the same table QR from 4 phones and add dishes to one shared live cart — synced every 2.5s!
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-800 bg-emerald-950/80 p-4">
+              <p className="text-sm font-extrabold text-amber-300">
+                2. Chef&apos;s Live Stories
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-emerald-100/80">
+                Instagram-style gold story circles at the top of the menu spotlighting real dish photos with 1-tap add.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-800 bg-emerald-950/80 p-4">
+              <p className="text-sm font-extrabold text-amber-300">
+                3. Budget &amp; Mood Combos
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-emerald-100/80">
+                Diners pick people, budget (₹500–₹2000) &amp; spice mood and get 1-tap curated combos from live dishes.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-emerald-800 bg-emerald-950/80 p-4">
+              <p className="text-sm font-extrabold text-amber-300">
+                4. Spin &amp; Win Guest CRM
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-emerald-100/80">
+                After paying, guests spin a gold reward wheel with their WhatsApp number — building the hotel&apos;s own CRM!
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ROI Calculator */}
       <section id="roi" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         <RoiCalculator />
@@ -220,7 +277,7 @@ export default async function HomePage() {
       {/* Business Pricing Plans (For pitching to Hotel Owners) */}
       <section
         id="pricing"
-        className="border-t border-emerald-800/80/80 bg-emerald-900/60/40 py-16"
+        className="border-t border-emerald-800/80 bg-emerald-900/40 py-16"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="text-center">
@@ -282,7 +339,7 @@ export default async function HomePage() {
                 className={`flex flex-col justify-between rounded-3xl border p-7 ${
                   plan.highlight
                     ? "border-amber-400/60 bg-gradient-to-b from-amber-400/15 to-emerald-950 shadow-xl shadow-orange-600/10"
-                    : "border-emerald-800/80 bg-emerald-900/60/70"
+                    : "border-emerald-800/80 bg-emerald-900/70"
                 }`}
               >
                 <div>
@@ -332,7 +389,7 @@ export default async function HomePage() {
 
       {/* Live Sandbox Credentials */}
       <section id="demo" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/60/70 p-6 sm:p-8">
+        <div className="rounded-3xl border border-emerald-800/80 bg-emerald-900/70 p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-emerald-800/80 pb-5">
             <div>
               <h2 className="text-2xl font-extrabold text-white">
@@ -414,7 +471,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-emerald-800/80/80 py-8 text-center text-xs text-zinc-500">
+      <footer className="border-t border-emerald-800/80 py-8 text-center text-xs text-zinc-500">
         RestroQR Multi-Tenant Hospitality SaaS · Direct UPI &amp; Cash Waiter
         Settlement
       </footer>

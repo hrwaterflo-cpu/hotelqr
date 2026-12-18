@@ -13,7 +13,7 @@ export function RoiCalculator() {
   const aggregatorSaved = Math.round(monthlyGmv * 0.18); // ~18% commission avoided on direct dine-in/repeat
 
   return (
-    <div className="rounded-3xl border border-stone-800 bg-emerald-900/60/90 p-6 text-white shadow-2xl sm:p-8">
+    <div className="rounded-3xl border border-stone-800 bg-emerald-900/90 p-6 text-white shadow-2xl sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-800/80 pb-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-400">

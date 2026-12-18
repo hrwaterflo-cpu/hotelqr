@@ -53,7 +53,9 @@ model Restaurant {
   tables       RestaurantTable[]
   orders       Order[]
   alerts       TableAlert[]
-  subscription Subscription?
+  subscription   Subscription?
+  tableCartItems TableCartItem[]
+  loyaltyRewards LoyaltyReward[]
 }
 
 model Category {
@@ -85,7 +87,8 @@ model MenuItem {
   prepMinutes  Int        @default(15)
   sortOrder    Int        @default(0)
   createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  updatedAt      DateTime        @updatedAt
+  tableCartItems TableCartItem[]
 }
 
 model RestaurantTable {
@@ -99,7 +102,8 @@ model RestaurantTable {
   createdAt    DateTime   @default(now())
 
   orders Order[]
-  alerts TableAlert[]
+  alerts         TableAlert[]
+  tableCartItems TableCartItem[]
 
   @@unique([restaurantId, code])
 }
@@ -191,4 +195,41 @@ model Subscription {
   restaurant        Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([status, endsAt])
+}
+
+
+model TableCartItem {
+  id           String          @id @default(cuid())
+  restaurantId String
+  restaurant   Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableId      String
+  table        RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  menuItemId   String
+  menuItem     MenuItem        @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  guestId      String
+  guestName    String          @default("Guest")
+  quantity     Int             @default(1)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([tableId, menuItemId, guestId])
+  @@index([restaurantId, tableId])
+}
+
+model LoyaltyReward {
+  id            String     @id @default(cuid())
+  restaurantId  String
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderId       String     @unique
+  customerPhone String
+  customerName  String     @default("")
+  rewardTitle   String
+  couponCode    String     @unique
+  discountValue Float      @default(0)
+  isRedeemed    Boolean    @default(false)
+  redeemedAt    DateTime?
+  createdAt     DateTime   @default(now())
+
+  @@index([restaurantId, createdAt])
+  @@index([restaurantId, customerPhone])
 }

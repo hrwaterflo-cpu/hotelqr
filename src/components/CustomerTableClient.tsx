@@ -11,6 +11,7 @@ import {
   Copy,
   ExternalLink,
   Flame,
+  Gift,
   Minus,
   Plus,
   QrCode,
@@ -18,8 +19,10 @@ import {
   ShoppingBag,
   Sparkles,
   Star,
+  User,
   Users,
   Utensils,
+  Wand2,
   X,
 } from "lucide-react";
 import { buildUpiUri, formatINR } from "@/lib/format";
@@ -73,6 +76,22 @@ interface MenuItemData {
   prepMinutes?: number;
 }
 
+interface SharedCartRow {
+  id: string;
+  menuItemId: string;
+  guestId: string;
+  guestName: string;
+  quantity: number;
+  menuItem: {
+    id: string;
+    name: string;
+    price: number;
+    dietType: string;
+    isAvailable: boolean;
+    imageDataUrl: string | null;
+  };
+}
+
 interface ActiveOrderData {
   id: string;
   orderNumber: string;
@@ -99,12 +118,30 @@ interface ActiveOrderData {
   }[];
 }
 
+interface LoyaltyRewardData {
+  id: string;
+  rewardTitle: string;
+  couponCode: string;
+  customerPhone: string;
+}
+
 const FEEDBACK_TAGS = [
   "Delicious Food",
   "Fast Service",
   "Great Value",
   "Friendly Staff",
 ];
+
+function getOrCreateGuestIdentity(): { guestId: string; guestName: string } {
+  if (typeof window === "undefined") return { guestId: "guest", guestName: "Guest" };
+  let gid = localStorage.getItem("restroqr_guest_id");
+  if (!gid) {
+    gid = `g_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem("restroqr_guest_id", gid);
+  }
+  const gname = localStorage.getItem("restroqr_guest_name") || "Guest";
+  return { guestId: gid, guestName: gname };
+}
 
 export function CustomerTableClient({
   slug,
@@ -120,18 +157,32 @@ export function CustomerTableClient({
   const [categories, setCategories] = useState<CategoryData[]>([]);
   const [items, setItems] = useState<MenuItemData[]>([]);
 
+  // Multiplayer Guest Identity
+  const [guestId, setGuestId] = useState("guest");
+  const [guestName, setGuestName] = useState("Guest");
+  const [editingGuestName, setEditingGuestName] = useState(false);
+
   // Browsing state
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
 
-  // Cart state
-  const [cart, setCart] = useState<Record<string, number>>({});
+  // Unique Feature 1: Chef Stories Modal
+  const [activeStoryItem, setActiveStoryItem] = useState<MenuItemData | null>(null);
+
+  // Unique Feature 2: Budget & Mood Combo Finder
+  const [showComboWizard, setShowComboWizard] = useState(false);
+  const [comboPeople, setComboPeople] = useState(2);
+  const [comboBudget, setComboBudget] = useState(700);
+  const [comboVegOnly, setComboVegOnly] = useState(false);
+  const [comboSpicy, setComboSpicy] = useState<"ANY" | "MILD" | "SPICY">("ANY");
+
+  // Unique Feature 3: Live Multiplayer Shared Table Cart
+  const [sharedCart, setSharedCart] = useState<SharedCartRow[]>([]);
   const [showCart, setShowCart] = useState(false);
-  const [customerName, setCustomerName] = useState("");
   const [notes, setNotes] = useState("");
-  const [placingOrder, setPlacingOrder] = useState(false);
   const [tablePin, setTablePin] = useState("");
+  const [placingOrder, setPlacingOrder] = useState(false);
 
   // Active order + security token + payment state
   const [activeOrder, setActiveOrder] = useState<ActiveOrderData | null>(null);
@@ -150,7 +201,14 @@ export function CustomerTableClient({
   const [feedbackNote, setFeedbackNote] = useState("");
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
 
-  // Toast
+  // Unique Feature 4: Post-Payment Spin & Win CRM
+  const [loyaltyReward, setLoyaltyReward] = useState<LoyaltyRewardData | null>(null);
+  const [spinPhone, setSpinPhone] = useState("");
+  const [spinning, setSpinning] = useState(false);
+  const [wheelAngle, setWheelAngle] = useState(0);
+  const [spinError, setSpinError] = useState("");
+
+  // Service & Toast
   const [toastMsg, setToastMsg] = useState("");
   const [showServiceMenu, setShowServiceMenu] = useState(false);
 
@@ -160,6 +218,15 @@ export function CustomerTableClient({
     setToastMsg(msg);
     setTimeout(() => setToastMsg(""), 3500);
   };
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const id = getOrCreateGuestIdentity();
+      setGuestId(id.guestId);
+      setGuestName(id.guestName);
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     fetch(`/api/public/restaurant/${slug}/table/${tableCode}`, {
@@ -186,6 +253,29 @@ export function CustomerTableClient({
       .catch(() => setLoadError("Network error loading menu."))
       .finally(() => setLoading(false));
   }, [slug, tableCode]);
+
+  const fetchSharedCart = useCallback(async () => {
+    try {
+      const res = await fetch(
+        `/api/public/table-cart?slug=${encodeURIComponent(slug)}&tableCode=${encodeURIComponent(tableCode)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      setSharedCart(data.items || []);
+    } catch {
+      // ignore transient error
+    }
+  }, [slug, tableCode]);
+
+  useEffect(() => {
+    const init = setTimeout(() => void fetchSharedCart(), 0);
+    const timer = setInterval(() => void fetchSharedCart(), 2500);
+    return () => {
+      clearTimeout(init);
+      clearInterval(timer);
+    };
+  }, [fetchSharedCart]);
 
   const pollOrder = useCallback(async (orderId: string, token: string) => {
     if (!token) return;
@@ -231,6 +321,16 @@ export function CustomerTableClient({
         setShowOrderTracker(true);
       })
       .catch(() => {});
+
+    fetch(`/api/public/loyalty/spin?orderId=${encodeURIComponent(parsed.id)}`, {
+      headers: { "x-order-token": token },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((d) => {
+        if (active && d?.reward) setLoyaltyReward(d.reward);
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -241,7 +341,8 @@ export function CustomerTableClient({
     if (
       activeOrder.status === "SERVED" &&
       activeOrder.paymentStatus === "PAID" &&
-      activeOrder.rating !== null
+      activeOrder.rating !== null &&
+      loyaltyReward !== null
     ) {
       return;
     }
@@ -250,39 +351,164 @@ export function CustomerTableClient({
       2500
     );
     return () => clearInterval(timer);
-  }, [activeOrder, orderToken, pollOrder]);
+  }, [activeOrder, orderToken, loyaltyReward, pollOrder]);
 
-  const updateQty = (itemId: string, delta: number) => {
-    setCart((prev) => {
-      const next = { ...prev };
-      const val = (next[itemId] || 0) + delta;
-      if (val <= 0) delete next[itemId];
-      else next[itemId] = Math.min(20, val);
-      return next;
+  function saveGuestName(name: string) {
+    const clean = name.trim().slice(0, 24) || "Guest";
+    setGuestName(clean);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("restroqr_guest_name", clean);
+    }
+    setEditingGuestName(false);
+  }
+
+  async function updateSharedQty(menuItemId: string, delta: number) {
+    const res = await fetch("/api/public/table-cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slug,
+        tableCode,
+        guestId,
+        guestName,
+        menuItemId,
+        delta,
+      }),
     });
-  };
+    if (res.ok) {
+      const data = await res.json();
+      setSharedCart(data.items || []);
+    } else {
+      const d = await res.json().catch(() => null);
+      showToast(d?.error || "Could not update table cart.");
+    }
+  }
 
-  const cartEntries = useMemo(() => {
-    return Object.entries(cart)
-      .map(([id, qty]) => {
-        const item = items.find((i) => i.id === id);
-        return item ? { item, qty } : null;
-      })
-      .filter((x): x is { item: MenuItemData; qty: number } => x !== null);
-  }, [cart, items]);
+  async function addComboToSharedCart(comboItems: MenuItemData[]) {
+    const res = await fetch("/api/public/table-cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slug,
+        tableCode,
+        guestId,
+        guestName,
+        bulkItems: comboItems.map((m) => ({ menuItemId: m.id, quantity: 1 })),
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setSharedCart(data.items || []);
+      setShowComboWizard(false);
+      setShowCart(true);
+      showToast("Smart combo added to shared table cart!");
+    }
+  }
 
-  const upsellSuggestions = useMemo(() => {
-    return items
-      .filter((i) => i.isAvailable && !cart[i.id] && i.isBestseller)
-      .slice(0, 3);
-  }, [items, cart]);
+  // Group cart totals & my own qty per item
+  const myQtyByItem = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const row of sharedCart) {
+      if (row.guestId === guestId) {
+        map[row.menuItemId] = (map[row.menuItemId] || 0) + row.quantity;
+      }
+    }
+    return map;
+  }, [sharedCart, guestId]);
 
-  const totalItemsCount = cartEntries.reduce((s, e) => s + e.qty, 0);
-  const subtotal = cartEntries.reduce((s, e) => s + e.item.price * e.qty, 0);
+  const tableQtyByItem = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const row of sharedCart) {
+      map[row.menuItemId] = (map[row.menuItemId] || 0) + row.quantity;
+    }
+    return map;
+  }, [sharedCart]);
+
+  const aggregatedCartItems = useMemo(() => {
+    const map = new Map<
+      string,
+      { menuItemId: string; name: string; price: number; quantity: number }
+    >();
+    for (const row of sharedCart) {
+      const prev = map.get(row.menuItemId) || {
+        menuItemId: row.menuItemId,
+        name: row.menuItem.name,
+        price: row.menuItem.price,
+        quantity: 0,
+      };
+      prev.quantity += row.quantity;
+      map.set(row.menuItemId, prev);
+    }
+    return Array.from(map.values());
+  }, [sharedCart]);
+
+  const totalItemsCount = sharedCart.reduce((s, r) => s + r.quantity, 0);
+  const subtotal = sharedCart.reduce(
+    (s, r) => s + r.menuItem.price * r.quantity,
+    0
+  );
   const gstAmount = restaurant
     ? Math.round(subtotal * (restaurant.gstPercent / 100) * 100) / 100
     : 0;
   const grandTotal = Math.round((subtotal + gstAmount) * 100) / 100;
+
+  const uniqueGuestsCount = new Set(sharedCart.map((r) => r.guestId)).size;
+
+  const storyItems = useMemo(() => {
+    return items
+      .filter((i) => i.isAvailable && (i.isBestseller || i.imageDataUrl))
+      .slice(0, 8);
+  }, [items]);
+
+  const upsellSuggestions = useMemo(() => {
+    return items
+      .filter((i) => i.isAvailable && !tableQtyByItem[i.id] && i.isBestseller)
+      .slice(0, 3);
+  }, [items, tableQtyByItem]);
+
+  // Smart Budget & Mood Combo Generator
+  const generatedCombos = useMemo(() => {
+    const pool = items.filter((i) => {
+      if (!i.isAvailable) return false;
+      if (comboVegOnly && i.dietType !== "VEG") return false;
+      if (comboSpicy === "SPICY" && i.spiceLevel === "NONE") return false;
+      if (comboSpicy === "MILD" && i.spiceLevel === "SPICY") return false;
+      return true;
+    });
+    if (pool.length === 0) return [];
+
+    const sortedByPrice = [...pool].sort((a, b) => b.price - a.price);
+    const buildPack = (seedOffset: number) => {
+      const picked: MenuItemData[] = [];
+      let sum = 0;
+      const target = comboBudget;
+      const rotated = [
+        ...sortedByPrice.slice(seedOffset),
+        ...sortedByPrice.slice(0, seedOffset),
+      ];
+      for (const dish of rotated) {
+        if (picked.length >= Math.max(2, comboPeople + 1)) break;
+        if (sum + dish.price <= target) {
+          picked.push(dish);
+          sum += dish.price;
+        }
+      }
+      if (picked.length === 0 && pool.length > 0) {
+        const cheapest = [...pool].sort((a, b) => a.price - b.price)[0];
+        picked.push(cheapest);
+        sum = cheapest.price;
+      }
+      return { items: picked, total: sum };
+    };
+
+    const c1 = buildPack(0);
+    const c2 = buildPack(Math.min(2, Math.max(0, sortedByPrice.length - 1)));
+    const combos = [
+      { title: "Chef's Balanced Feast", ...c1 },
+      { title: "Value Crowd-Pleaser", ...c2 },
+    ].filter((c) => c.items.length > 0);
+    return combos;
+  }, [items, comboBudget, comboPeople, comboVegOnly, comboSpicy]);
 
   const canAddToRunning = Boolean(
     activeOrder &&
@@ -292,7 +518,7 @@ export function CustomerTableClient({
   );
 
   async function handlePlaceOrder(forceSeparate = false) {
-    if (!restaurant || !table || cartEntries.length === 0) return;
+    if (!restaurant || !table || aggregatedCartItems.length === 0) return;
     setPlacingOrder(true);
     try {
       if (canAddToRunning && !forceSeparate && activeOrder) {
@@ -305,9 +531,10 @@ export function CustomerTableClient({
           body: JSON.stringify({
             action: "ADD_ITEMS",
             notes,
-            items: cartEntries.map((e) => ({
-              menuItemId: e.item.id,
-              quantity: e.qty,
+            fromTableCart: true,
+            items: aggregatedCartItems.map((e) => ({
+              menuItemId: e.menuItemId,
+              quantity: e.quantity,
             })),
           }),
         });
@@ -317,7 +544,7 @@ export function CustomerTableClient({
           return;
         }
         setActiveOrder(data.order);
-        setCart({});
+        setSharedCart([]);
         setNotes("");
         setShowCart(false);
         setShowOrderTracker(true);
@@ -331,12 +558,13 @@ export function CustomerTableClient({
         body: JSON.stringify({
           slug: restaurant.slug,
           tableCode: table.code,
-          customerName,
+          customerName: guestName !== "Guest" ? guestName : "",
           notes,
           tablePin,
-          items: cartEntries.map((e) => ({
-            menuItemId: e.item.id,
-            quantity: e.qty,
+          fromTableCart: true,
+          items: aggregatedCartItems.map((e) => ({
+            menuItemId: e.menuItemId,
+            quantity: e.quantity,
           })),
         }),
       });
@@ -347,16 +575,17 @@ export function CustomerTableClient({
       }
       setActiveOrder(data.order);
       setOrderToken(data.customerToken || "");
+      setLoyaltyReward(null);
       localStorage.setItem(
         storageKey,
         JSON.stringify({ id: data.order.id, token: data.customerToken })
       );
-      setCart({});
+      setSharedCart([]);
       setNotes("");
       setSplitCount(1);
       setShowCart(false);
       setShowOrderTracker(true);
-      showToast("Order sent to kitchen!");
+      showToast("Group order sent to kitchen!");
     } finally {
       setPlacingOrder(false);
     }
@@ -430,7 +659,10 @@ export function CustomerTableClient({
           "Content-Type": "application/json",
           "x-order-token": orderToken,
         },
-        body: JSON.stringify({ action: "PAY_UPI_CLAIM", upiRef: upiRef.trim() }),
+        body: JSON.stringify({
+          action: "PAY_UPI_CLAIM",
+          upiRef: upiRef.trim(),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -473,10 +705,46 @@ export function CustomerTableClient({
     }
   }
 
+  async function handleSpinWheel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeOrder || !orderToken) return;
+    setSpinError("");
+    setSpinning(true);
+    setWheelAngle((a) => a + 1080 + Math.floor(Math.random() * 360));
+    try {
+      const res = await fetch("/api/public/loyalty/spin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-order-token": orderToken,
+        },
+        body: JSON.stringify({
+          orderId: activeOrder.id,
+          customerPhone: spinPhone,
+          customerName: guestName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSpinError(data.error || "Could not spin wheel.");
+        setSpinning(false);
+        return;
+      }
+      setTimeout(() => {
+        setLoyaltyReward(data.reward);
+        setSpinning(false);
+      }, 900);
+    } catch {
+      setSpinError("Network error. Try again.");
+      setSpinning(false);
+    }
+  }
+
   function startNewOrder() {
     localStorage.removeItem(storageKey);
     setActiveOrder(null);
     setOrderToken("");
+    setLoyaltyReward(null);
     setSelectedRating(0);
     setSelectedTags([]);
     setFeedbackNote("");
@@ -500,19 +768,19 @@ export function CustomerTableClient({
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950 p-6 text-sm font-medium text-zinc-400">
-        Loading digital table menu...
+      <div className="flex min-h-screen items-center justify-center bg-emerald-950 p-6 text-sm font-medium text-emerald-200">
+        Loading royal table menu...
       </div>
     );
   }
 
   if (loadError || !restaurant || !table) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-950 p-6 text-center">
-        <div className="max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-xl">
-          <QrCode className="mx-auto h-10 w-10 text-zinc-400" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-emerald-950 p-6 text-center">
+        <div className="max-w-sm rounded-2xl border border-emerald-800 bg-emerald-900/60 p-6 text-white shadow-xl">
+          <QrCode className="mx-auto h-10 w-10 text-amber-400" />
           <h1 className="mt-3 text-lg font-bold">Menu Unavailable</h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-emerald-200">
             {loadError || "Invalid QR code."}
           </p>
         </div>
@@ -555,10 +823,9 @@ export function CustomerTableClient({
 
   return (
     <div className="min-h-screen bg-emerald-950 sm:px-4 sm:py-6">
-      <div className="mx-auto min-h-screen max-w-lg bg-stone-50 pb-28 shadow-2xl sm:min-h-[calc(100vh-3rem)] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-amber-400/25">
-        {/* Toast */}
+      <div className="mx-auto min-h-screen max-w-lg bg-stone-50 pb-28 shadow-2xl sm:min-h-[calc(100vh-3rem)] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-amber-400/30">
         {toastMsg && (
-          <div className="fixed left-1/2 top-4 z-50 w-[90%] max-w-sm -translate-x-1/2 rounded-xl bg-zinc-900 px-4 py-3 text-center text-xs font-semibold text-white shadow-lg">
+          <div className="fixed left-1/2 top-4 z-50 w-[90%] max-w-sm -translate-x-1/2 rounded-xl bg-emerald-950 px-4 py-3 text-center text-xs font-bold text-amber-300 shadow-xl ring-1 ring-amber-400/40">
             {toastMsg}
           </div>
         )}
@@ -576,7 +843,7 @@ export function CustomerTableClient({
                 />
               ) : (
                 <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-amber-300"
                   style={{ backgroundColor: accent }}
                 >
                   {restaurant.name.slice(0, 2).toUpperCase()}
@@ -600,27 +867,55 @@ export function CustomerTableClient({
             </span>
           </div>
 
-          {/* Live Flash Deal Banner */}
           {restaurant.flashDealActive && restaurant.flashDealText && (
-            <div className="flex items-center gap-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-emerald-950 px-4 py-1.5 text-xs font-bold text-white">
+            <div className="flex items-center gap-2 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-4 py-1.5 text-xs font-extrabold text-emerald-950">
               <Flame className="h-3.5 w-3.5 shrink-0 animate-pulse" />
               <span className="truncate">{restaurant.flashDealText}</span>
             </div>
           )}
 
-          {/* Quick Actions Bar */}
-          <div className="relative flex items-center justify-between gap-2 border-t border-stone-100 bg-stone-50/90 px-4 py-2">
-            <div className="flex items-center gap-2">
+          {/* Quick Actions & Multiplayer Guest Tag */}
+          <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 bg-stone-50/90 px-4 py-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setShowServiceMenu((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 shadow-2xs active:scale-95"
+                className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-900 active:scale-95"
               >
                 <Bell className="h-3.5 w-3.5 text-amber-600" />
-                Table Service ▾
+                Service ▾
               </button>
+
+              {editingGuestName ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveGuestName(guestName);
+                  }}
+                  className="flex items-center gap-1"
+                >
+                  <input
+                    type="text"
+                    autoFocus
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    onBlur={() => saveGuestName(guestName)}
+                    className="w-24 rounded-lg border border-emerald-400 bg-white px-2 py-1 text-xs font-bold outline-none"
+                  />
+                </form>
+              ) : (
+                <button
+                  onClick={() => setEditingGuestName(true)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700"
+                  title="Your name for shared group table cart"
+                >
+                  <User className="h-3 w-3 text-emerald-700" />
+                  {guestName}
+                </button>
+              )}
+
               {!restaurant.isAcceptingOrders && (
                 <span className="rounded-lg bg-red-100 px-2 py-1 text-[10px] font-bold text-red-700">
-                  Kitchen Paused
+                  Paused
                 </span>
               )}
             </div>
@@ -648,21 +943,20 @@ export function CustomerTableClient({
             {activeOrder && (
               <button
                 onClick={() => setShowOrderTracker((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-3 py-1.5 text-xs font-bold text-white"
               >
                 <ChefHat className="h-3.5 w-3.5 text-amber-400" />
                 {showOrderTracker
-                  ? "Browse Menu"
-                  : `Track ${activeOrder.orderNumber} (${activeOrder.status})`}
+                  ? "Menu"
+                  : `${activeOrder.orderNumber} (${activeOrder.status})`}
               </button>
             )}
           </div>
         </header>
 
-        {/* ACTIVE ORDER & DUAL PAYMENT + SPLIT BILL + REVIEW SCREEN */}
+        {/* ACTIVE ORDER + PAYMENT + ROYAL SPIN & WIN */}
         {activeOrder && showOrderTracker ? (
           <div className="space-y-4 p-4">
-            {/* Status Card */}
             <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
@@ -681,7 +975,7 @@ export function CustomerTableClient({
                       : "Order Received by Kitchen"}
                   </h2>
                 </div>
-                <Clock className="h-6 w-6 text-orange-600" />
+                <Clock className="h-6 w-6 text-emerald-700" />
               </div>
 
               {activeOrder.status !== "CANCELLED" && (
@@ -697,12 +991,12 @@ export function CustomerTableClient({
                       <div key={step.key} className="flex flex-col items-center">
                         <div
                           className={`h-2 w-full rounded-full ${
-                            done ? "bg-emerald-500" : "bg-stone-200"
+                            done ? "bg-emerald-600" : "bg-stone-200"
                           }`}
                         />
                         <span
                           className={`mt-1.5 text-[11px] font-bold ${
-                            done ? "text-emerald-700" : "text-stone-400"
+                            done ? "text-emerald-800" : "text-stone-400"
                           }`}
                         >
                           {step.label}
@@ -713,7 +1007,6 @@ export function CustomerTableClient({
                 </div>
               )}
 
-              {/* Order Items */}
               <div className="mt-5 border-t border-stone-100 pt-3">
                 <ul className="space-y-1.5 text-sm">
                   {activeOrder.items.map((it) => (
@@ -757,7 +1050,7 @@ export function CustomerTableClient({
               </div>
             </div>
 
-            {/* PAYMENT OPTIONS CARD */}
+            {/* PAYMENT & POST-PAID LOYALTY */}
             <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
               <h3 className="text-base font-extrabold text-stone-900">
                 Pay Your Bill — {formatINR(activeOrder.totalAmount)}
@@ -782,7 +1075,72 @@ export function CustomerTableClient({
                     </div>
                   </div>
 
-                  {/* Post-Payment 5-Second Review & Google Review Booster */}
+                  {/* UNIQUE FEATURE 4: ROYAL SPIN & WIN REWARD WHEEL */}
+                  {loyaltyReward ? (
+                    <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-emerald-950 to-emerald-900 p-5 text-center text-white shadow-lg">
+                      <Gift className="mx-auto h-8 w-8 text-amber-400" />
+                      <p className="mt-2 text-xs font-bold uppercase tracking-widest text-amber-300">
+                        You Unlocked a Royal Reward!
+                      </p>
+                      <p className="mt-1 text-xl font-extrabold text-white">
+                        {loyaltyReward.rewardTitle}
+                      </p>
+                      <div className="mt-3 inline-block rounded-xl border border-amber-400/60 bg-emerald-950 px-4 py-2 font-mono text-base font-extrabold tracking-wider text-amber-300">
+                        {loyaltyReward.couponCode}
+                      </div>
+                      <p className="mt-2 text-[11px] text-emerald-200">
+                        Show this code on your next visit ({loyaltyReward.customerPhone})!
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-amber-300 bg-gradient-to-br from-emerald-950 to-emerald-900 p-5 text-white shadow-lg">
+                      <div className="flex items-center gap-4">
+                        <div
+                          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-amber-400 bg-gradient-to-tr from-amber-500 to-emerald-700 text-2xl shadow-lg transition-transform duration-1000 ease-out"
+                          style={{ transform: `rotate(${wheelAngle}deg)` }}
+                        >
+                          🎁
+                        </div>
+                        <div>
+                          <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-emerald-950">
+                            MYSTERY GIFT
+                          </span>
+                          <h4 className="mt-1 text-sm font-extrabold">
+                            Spin &amp; Win Free Dessert or ₹100 OFF!
+                          </h4>
+                          <p className="text-[11px] text-emerald-200">
+                            Enter your WhatsApp number to unlock your table spin.
+                          </p>
+                        </div>
+                      </div>
+
+                      {spinError && (
+                        <p className="mt-2 text-xs font-semibold text-red-300">
+                          {spinError}
+                        </p>
+                      )}
+
+                      <form onSubmit={handleSpinWheel} className="mt-3 flex gap-2">
+                        <input
+                          type="tel"
+                          required
+                          value={spinPhone}
+                          onChange={(e) => setSpinPhone(e.target.value)}
+                          placeholder="10-digit WhatsApp Number"
+                          className="min-w-0 flex-1 rounded-xl border border-emerald-700 bg-emerald-950 px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                        />
+                        <button
+                          type="submit"
+                          disabled={spinning}
+                          className="shrink-0 rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-emerald-950 hover:bg-amber-300 disabled:opacity-60"
+                        >
+                          {spinning ? "Spinning..." : "Spin Now!"}
+                        </button>
+                      </form>
+                    </div>
+                  )}
+
+                  {/* 5-Second Review & Google Review Booster */}
                   {activeOrder.rating !== null ? (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-center">
                       <p className="text-sm font-extrabold text-stone-900">
@@ -791,14 +1149,13 @@ export function CustomerTableClient({
                       {activeOrder.rating >= 4 && restaurant.googleReviewUrl ? (
                         <div className="mt-2">
                           <p className="text-xs text-stone-600">
-                            Loved your experience? Share a quick Google Review
-                            to support {restaurant.name}!
+                            Loved your experience? Share a quick Google Review!
                           </p>
                           <a
                             href={restaurant.googleReviewUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-bold text-white"
                           >
                             Post on Google Reviews
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -853,7 +1210,7 @@ export function CustomerTableClient({
                                   }
                                   className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
                                     picked
-                                      ? "border-orange-500 bg-orange-50 text-orange-800"
+                                      ? "border-emerald-700 bg-emerald-50 text-emerald-900"
                                       : "border-stone-200 bg-white text-stone-600"
                                   }`}
                                 >
@@ -868,14 +1225,14 @@ export function CustomerTableClient({
                             value={feedbackNote}
                             onChange={(e) => setFeedbackNote(e.target.value)}
                             placeholder="Optional quick comment..."
-                            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs outline-none focus:border-orange-500"
+                            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-700"
                           />
 
                           <button
                             type="button"
                             disabled={submittingFeedback}
                             onClick={handleSubmitFeedback}
-                            className="w-full rounded-xl bg-zinc-900 py-2.5 text-xs font-bold text-white hover:bg-zinc-800 disabled:opacity-60"
+                            className="w-full rounded-xl bg-emerald-900 py-2.5 text-xs font-bold text-white hover:bg-emerald-950 disabled:opacity-60"
                           >
                             {submittingFeedback
                               ? "Submitting..."
@@ -910,7 +1267,6 @@ export function CustomerTableClient({
                 </div>
               ) : (
                 <div className="mt-4 space-y-4">
-                  {/* OPTION 1: UPI PAYMENT + SPLIT BILL */}
                   {anyUpiEnabled && (
                     <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4">
                       <div className="flex items-center justify-between">
@@ -926,7 +1282,7 @@ export function CustomerTableClient({
                       <div className="mt-3 rounded-xl border border-stone-200 bg-white p-3">
                         <div className="flex items-center justify-between text-xs">
                           <span className="inline-flex items-center gap-1.5 font-bold text-stone-700">
-                            <Users className="h-3.5 w-3.5 text-orange-600" />
+                            <Users className="h-3.5 w-3.5 text-emerald-700" />
                             Split Bill With Friends?
                           </span>
                           <span className="font-mono font-extrabold text-stone-900">
@@ -943,7 +1299,7 @@ export function CustomerTableClient({
                               onClick={() => setSplitCount(n)}
                               className={`flex-1 rounded-lg py-1 text-xs font-bold transition ${
                                 splitCount === n
-                                  ? "bg-zinc-900 text-white"
+                                  ? "bg-emerald-900 text-white"
                                   : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                               }`}
                             >
@@ -999,7 +1355,7 @@ export function CustomerTableClient({
                                 setCopiedUpi(true);
                                 setTimeout(() => setCopiedUpi(false), 2000);
                               }}
-                              className="text-orange-600"
+                              className="text-emerald-700"
                             >
                               {copiedUpi ? (
                                 <Check className="h-3.5 w-3.5" />
@@ -1011,7 +1367,7 @@ export function CustomerTableClient({
 
                           <a
                             href={upiUri}
-                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 py-2.5 text-xs font-bold text-white hover:bg-zinc-800"
+                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 py-2.5 text-xs font-bold text-white hover:bg-emerald-950"
                           >
                             Open UPI App to Pay {formatINR(perPersonAmount)}
                             <ExternalLink className="h-3.5 w-3.5" />
@@ -1035,20 +1391,19 @@ export function CustomerTableClient({
                         </div>
                       )}
 
-                      {/* Confirm UPI Paid */}
                       <div className="mt-4 border-t border-stone-200 pt-3">
                         <input
                           type="text"
                           value={upiRef}
                           onChange={(e) => setUpiRef(e.target.value)}
                           placeholder="Enter last 4 digits of UPI Ref / UTR *"
-                          className="mb-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-600"
+                          className="mb-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-700"
                         />
                         <button
                           type="button"
                           disabled={paymentLoading}
                           onClick={handleUpiClaim}
-                          className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          className="w-full rounded-xl bg-emerald-700 py-2.5 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
                         >
                           I Have Paid {formatINR(activeOrder.totalAmount)} via UPI
                         </button>
@@ -1056,7 +1411,6 @@ export function CustomerTableClient({
                     </div>
                   )}
 
-                  {/* OPTION 2: CASH PAYMENT */}
                   {restaurant.cashEnabled && (
                     <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                       <p className="text-sm font-bold text-stone-900">
@@ -1088,7 +1442,7 @@ export function CustomerTableClient({
                 onClick={() => setShowOrderTracker(false)}
                 className="flex-1 rounded-xl border border-stone-300 bg-white py-3 text-xs font-bold text-stone-800"
               >
-                View Menu Again
+                Add More Items / Menu
               </button>
               {activeOrder.paymentStatus === "PAID" && (
                 <button
@@ -1104,6 +1458,66 @@ export function CustomerTableClient({
         ) : (
           /* MENU BROWSING */
           <div className="space-y-4 p-4">
+            {/* UNIQUE FEATURE 1: INSTAGRAM-STYLE CHEF STORIES */}
+            {storyItems.length > 0 && (
+              <div>
+                <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">
+                  Chef&apos;s Live Stories
+                </p>
+                <div className="flex gap-3 overflow-x-auto pb-1">
+                  {storyItems.map((story) => (
+                    <button
+                      key={story.id}
+                      type="button"
+                      onClick={() => setActiveStoryItem(story)}
+                      className="flex w-16 shrink-0 flex-col items-center text-center"
+                    >
+                      <div className="rounded-full bg-gradient-to-tr from-amber-500 via-amber-300 to-emerald-700 p-0.5 shadow-sm">
+                        <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-white bg-stone-100">
+                          {story.imageDataUrl ? (
+                            <img
+                              src={story.imageDataUrl}
+                              alt={story.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <Utensils className="h-5 w-5 text-emerald-700" />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <span className="mt-1 line-clamp-1 text-[10px] font-bold text-stone-700">
+                        {story.name.split(" ")[0]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* UNIQUE FEATURE 2: BUDGET & MOOD COMBO FINDER BANNER */}
+            <button
+              type="button"
+              onClick={() => setShowComboWizard(true)}
+              className="flex w-full items-center justify-between rounded-2xl border border-amber-300/70 bg-gradient-to-r from-emerald-950 via-emerald-900 to-emerald-800 px-4 py-3 text-left text-white shadow-sm transition hover:brightness-110"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-emerald-950">
+                  <Wand2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-extrabold text-amber-300">
+                    Confused What to Order?
+                  </p>
+                  <p className="text-xs text-emerald-100">
+                    Tap for Smart Budget &amp; Mood Table Combos &rarr;
+                  </p>
+                </div>
+              </div>
+            </button>
+
+            {/* Search & Veg Filter */}
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
@@ -1111,8 +1525,8 @@ export function CustomerTableClient({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search paneer, biryani, chai..."
-                  className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-orange-500"
+                  placeholder="Search paneer, biryani, lassi..."
+                  className="w-full rounded-xl border border-stone-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
               <button
@@ -1173,7 +1587,8 @@ export function CustomerTableClient({
             ) : (
               <div className="space-y-3">
                 {filteredItems.map((item) => {
-                  const qty = cart[item.id] || 0;
+                  const myQty = myQtyByItem[item.id] || 0;
+                  const tableQty = tableQtyByItem[item.id] || 0;
                   return (
                     <div
                       key={item.id}
@@ -1203,8 +1618,13 @@ export function CustomerTableClient({
                             />
                           </span>
                           {item.isBestseller && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
                               <Sparkles className="h-2.5 w-2.5" /> Bestseller
+                            </span>
+                          )}
+                          {tableQty > myQty && (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+                              {tableQty} at table
                             </span>
                           )}
                         </div>
@@ -1215,7 +1635,9 @@ export function CustomerTableClient({
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] font-semibold text-stone-500">
                           {item.prepMinutes && <span>⏱ {item.prepMinutes}m</span>}
                           {item.spiceLevel && item.spiceLevel !== "NONE" && (
-                            <span className="text-amber-700">🌶 {item.spiceLevel}</span>
+                            <span className="text-amber-700">
+                              🌶 {item.spiceLevel}
+                            </span>
                           )}
                         </div>
                         {item.description && (
@@ -1233,7 +1655,8 @@ export function CustomerTableClient({
                           <img
                             src={item.imageDataUrl}
                             alt={item.name}
-                            className="h-20 w-20 rounded-xl border border-stone-200 object-cover"
+                            onClick={() => setActiveStoryItem(item)}
+                            className="h-20 w-20 cursor-pointer rounded-xl border border-stone-200 object-cover"
                           />
                         ) : (
                           <div className="flex h-16 w-20 items-center justify-center rounded-xl bg-stone-100 text-stone-300">
@@ -1245,9 +1668,9 @@ export function CustomerTableClient({
                           <span className="rounded-lg bg-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600">
                             {!item.isAvailable ? "Sold Out" : "Closed"}
                           </span>
-                        ) : qty === 0 ? (
+                        ) : myQty === 0 ? (
                           <button
-                            onClick={() => updateQty(item.id, 1)}
+                            onClick={() => updateSharedQty(item.id, 1)}
                             className="w-20 rounded-xl border bg-white py-1.5 text-xs font-extrabold shadow-2xs active:scale-95"
                             style={{ borderColor: accent, color: accent }}
                           >
@@ -1259,15 +1682,15 @@ export function CustomerTableClient({
                             style={{ backgroundColor: accent }}
                           >
                             <button
-                              onClick={() => updateQty(item.id, -1)}
+                              onClick={() => updateSharedQty(item.id, -1)}
                               className="p-0.5"
                               aria-label="Decrease quantity"
                             >
                               <Minus className="h-3.5 w-3.5" />
                             </button>
-                            <span className="text-xs font-bold">{qty}</span>
+                            <span className="text-xs font-bold">{myQty}</span>
                             <button
-                              onClick={() => updateQty(item.id, 1)}
+                              onClick={() => updateSharedQty(item.id, 1)}
                               className="p-0.5"
                               aria-label="Increase quantity"
                             >
@@ -1284,20 +1707,23 @@ export function CustomerTableClient({
           </div>
         )}
 
-        {/* Floating Cart Bar */}
+        {/* Floating Live Multiplayer Table Cart Bar */}
         {totalItemsCount > 0 && !showCart && !showOrderTracker && (
           <div className="fixed bottom-4 left-1/2 z-30 w-[92%] max-w-md -translate-x-1/2">
             <button
               onClick={() => setShowCart(true)}
-              className="flex w-full items-center justify-between rounded-2xl px-5 py-3.5 text-white shadow-xl"
+              className="flex w-full items-center justify-between rounded-2xl px-5 py-3.5 text-white shadow-xl ring-2 ring-amber-400/50"
               style={{ backgroundColor: accent }}
             >
               <div className="flex items-center gap-2.5 text-left">
-                <ShoppingBag className="h-5 w-5" />
+                <ShoppingBag className="h-5 w-5 text-amber-300" />
                 <div>
-                  <p className="text-xs font-bold uppercase opacity-90">
+                  <p className="text-xs font-bold uppercase opacity-95">
                     {totalItemsCount}{" "}
                     {totalItemsCount === 1 ? "Item" : "Items"}
+                    {uniqueGuestsCount > 1
+                      ? ` · ${uniqueGuestsCount} Friends Synced`
+                      : " · Shared Table Cart"}
                   </p>
                   <p className="text-sm font-extrabold">
                     {formatINR(grandTotal)}{" "}
@@ -1307,21 +1733,209 @@ export function CustomerTableClient({
                   </p>
                 </div>
               </div>
-              <span className="text-sm font-extrabold">View Cart &rarr;</span>
+              <span className="text-sm font-extrabold text-amber-300">
+                View Cart &rarr;
+              </span>
             </button>
           </div>
         )}
 
-        {/* Cart Checkout Drawer */}
+        {/* Story Spotlight Modal */}
+        {activeStoryItem && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+            <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-amber-400/40 bg-emerald-950 text-white shadow-2xl">
+              <div className="relative h-64 w-full bg-emerald-900">
+                {activeStoryItem.imageDataUrl && (
+                  <img
+                    src={activeStoryItem.imageDataUrl}
+                    alt={activeStoryItem.name}
+                    className="h-full w-full object-cover"
+                  />
+                )}
+                <button
+                  onClick={() => setActiveStoryItem(null)}
+                  className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                {activeStoryItem.isBestseller && (
+                  <span className="absolute left-3 top-3 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-extrabold text-emerald-950">
+                    CHEF&apos;S PICK
+                  </span>
+                )}
+              </div>
+              <div className="p-5">
+                <h3 className="text-lg font-extrabold">{activeStoryItem.name}</h3>
+                <p className="mt-1 text-xs text-emerald-200">
+                  {activeStoryItem.description || "Prepared fresh to order."}
+                </p>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="text-xl font-extrabold text-amber-300">
+                    {formatINR(activeStoryItem.price)}
+                  </span>
+                  <button
+                    disabled={!activeStoryItem.isAvailable || !restaurant.isAcceptingOrders}
+                    onClick={async () => {
+                      await updateSharedQty(activeStoryItem.id, 1);
+                      setActiveStoryItem(null);
+                      showToast(`Added ${activeStoryItem.name} to table cart!`);
+                    }}
+                    className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-extrabold text-emerald-950 hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    + Add to Table Cart
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Smart Budget & Mood Combo Wizard */}
+        {showComboWizard && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
+              <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <Wand2 className="h-5 w-5 text-emerald-700" />
+                  <h3 className="text-base font-extrabold text-stone-900">
+                    Smart Budget &amp; Mood Combo Finder
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setShowComboWizard(false)}
+                  className="rounded-full bg-stone-100 p-2 text-stone-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-4">
+                <div>
+                  <label className="text-xs font-bold text-stone-600">
+                    How many people at the table?
+                  </label>
+                  <div className="mt-1.5 flex gap-2">
+                    {[1, 2, 4, 6].map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setComboPeople(p)}
+                        className={`flex-1 rounded-xl py-2 text-xs font-bold ${
+                          comboPeople === p
+                            ? "bg-emerald-900 text-white"
+                            : "border border-stone-200 bg-stone-50 text-stone-700"
+                        }`}
+                      >
+                        {p} {p === 1 ? "Person" : "People"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-xs font-bold text-stone-600">
+                    <span>Target Budget</span>
+                    <span className="font-mono text-emerald-800">
+                      {formatINR(comboBudget)}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={250}
+                    max={2500}
+                    step={50}
+                    value={comboBudget}
+                    onChange={(e) => setComboBudget(Number(e.target.value))}
+                    className="mt-2 h-2 w-full cursor-pointer accent-emerald-700"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setComboVegOnly((v) => !v)}
+                    className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                      comboVegOnly
+                        ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                        : "border-stone-200 text-stone-600"
+                    }`}
+                  >
+                    Pure Veg Only
+                  </button>
+                  {(["ANY", "MILD", "SPICY"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setComboSpicy(m)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                        comboSpicy === m
+                          ? "border-amber-500 bg-amber-50 text-amber-900"
+                          : "border-stone-200 text-stone-600"
+                      }`}
+                    >
+                      {m === "ANY" ? "Any Spice" : m}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-3 border-t border-stone-100 pt-3">
+                  {generatedCombos.length === 0 ? (
+                    <p className="text-center text-xs text-stone-500">
+                      No matching dishes for this filter. Try raising budget or
+                      changing spice filter.
+                    </p>
+                  ) : (
+                    generatedCombos.map((combo) => (
+                      <div
+                        key={combo.title}
+                        className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4"
+                      >
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-extrabold text-emerald-950">
+                            {combo.title}
+                          </p>
+                          <span className="font-mono text-sm font-extrabold text-emerald-800">
+                            {formatINR(combo.total)}
+                          </span>
+                        </div>
+                        <ul className="mt-2 space-y-1 text-xs text-stone-700">
+                          {combo.items.map((ci) => (
+                            <li key={ci.id} className="flex justify-between">
+                              <span>1x {ci.name}</span>
+                              <span>{formatINR(ci.price)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() => addComboToSharedCart(combo.items)}
+                          className="mt-3 w-full rounded-xl bg-emerald-800 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+                        >
+                          Add Full Combo to Table Cart
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Multiplayer Shared Cart Drawer */}
         {showCart && (
           <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 sm:items-center">
             <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl">
               <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div>
                   <h2 className="text-lg font-extrabold text-stone-900">
-                    Your Order ({table.name})
+                    Live Table Cart ({table.name})
                   </h2>
-                  <p className="text-xs text-stone-500">{restaurant.name}</p>
+                  <p className="text-xs text-emerald-700 font-semibold">
+                    {uniqueGuestsCount > 1
+                      ? `${uniqueGuestsCount} phones synced live at this table`
+                      : restaurant.name}
+                  </p>
                 </div>
                 <button
                   onClick={() => setShowCart(false)}
@@ -1332,31 +1946,45 @@ export function CustomerTableClient({
               </div>
 
               <div className="mt-4 space-y-3">
-                {cartEntries.map(({ item, qty }) => (
+                {sharedCart.map((row) => (
                   <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3"
+                    key={row.id}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 py-2"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-stone-900">
-                        {item.name}
+                        {row.menuItem.name}
                       </p>
-                      <p className="text-xs text-stone-500">
-                        {formatINR(item.price)} each
+                      <p className="text-[11px] font-semibold text-emerald-800">
+                        Added by {row.guestName}
+                        {row.guestId === guestId ? " (You)" : ""} ·{" "}
+                        {formatINR(row.menuItem.price)}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-2 rounded-lg border border-stone-200 px-2 py-1">
-                        <button onClick={() => updateQty(item.id, -1)}>
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="text-xs font-bold">{qty}</span>
-                        <button onClick={() => updateQty(item.id, 1)}>
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {row.guestId === guestId ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-stone-200 bg-white px-2 py-1">
+                          <button
+                            onClick={() => updateSharedQty(row.menuItemId, -1)}
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="text-xs font-bold">
+                            {row.quantity}
+                          </span>
+                          <button
+                            onClick={() => updateSharedQty(row.menuItemId, 1)}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-900">
+                          x{row.quantity}
+                        </span>
+                      )}
                       <span className="w-16 text-right font-mono text-xs font-bold">
-                        {formatINR(item.price * qty)}
+                        {formatINR(row.menuItem.price * row.quantity)}
                       </span>
                     </div>
                   </div>
@@ -1383,8 +2011,8 @@ export function CustomerTableClient({
                         </div>
                         <button
                           type="button"
-                          onClick={() => updateQty(s.id, 1)}
-                          className="rounded-lg bg-orange-600 px-2 py-1 text-[11px] font-bold text-white"
+                          onClick={() => updateSharedQty(s.id, 1)}
+                          className="rounded-lg bg-emerald-800 px-2 py-1 text-[11px] font-bold text-white"
                         >
                           + Add
                         </button>
@@ -1397,17 +2025,10 @@ export function CustomerTableClient({
               <div className="mt-4 space-y-3 border-t border-stone-100 pt-4">
                 <input
                   type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Your Name (optional)"
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
-                />
-                <input
-                  type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Cooking instructions (e.g. less spicy, no garlic)"
-                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-stone-200 px-3.5 py-2 text-sm outline-none focus:border-emerald-700"
                 />
               </div>
 
@@ -1454,7 +2075,7 @@ export function CustomerTableClient({
                   ? "Sending Order to Kitchen..."
                   : canAddToRunning && activeOrder
                   ? `Add to Running Order (${activeOrder.orderNumber}) · +${formatINR(grandTotal)}`
-                  : `Place Order (${formatINR(grandTotal)})`}
+                  : `Place Group Order (${formatINR(grandTotal)})`}
               </button>
 
               {canAddToRunning && (
@@ -1467,10 +2088,6 @@ export function CustomerTableClient({
                   Or Start a Separate New Bill
                 </button>
               )}
-              <p className="mt-2 text-center text-[11px] text-stone-500">
-                Pay directly via UPI (full or split bill) or Cash after
-                ordering.
-              </p>
             </div>
           </div>
         )}
